@@ -1,0 +1,131 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+
+import {
+  DEFAULT_SETTINGS,
+  MAX_ALBUM_COUNT,
+  MIN_ALBUM_COUNT,
+  type AppSettings,
+} from '@/types/settings';
+
+const STORAGE_KEY = 'album-slides:settings:v1';
+
+interface SettingsContextValue {
+  settings: AppSettings;
+  isLoaded: boolean;
+  updateSettings: (partial: Partial<AppSettings>) => void;
+  resetSettings: () => void;
+}
+
+const SettingsContext = createContext<SettingsContextValue | null>(null);
+
+function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
+  const albumCount = Number.isFinite(raw.albumCount)
+    ? Math.min(MAX_ALBUM_COUNT, Math.max(MIN_ALBUM_COUNT, Math.round(raw.albumCount!)))
+    : DEFAULT_SETTINGS.albumCount;
+
+  const temperature = Number.isFinite(raw.temperature)
+    ? Math.min(2, Math.max(0, Math.round(raw.temperature! * 100) / 100))
+    : DEFAULT_SETTINGS.temperature;
+
+  const artworkSize = Number.isFinite(raw.artworkSize)
+    ? Math.min(3000, Math.max(200, Math.round(raw.artworkSize!)))
+    : DEFAULT_SETTINGS.artworkSize;
+
+  const webColumns = Number.isFinite(raw.webColumns)
+    ? Math.min(4, Math.max(1, Math.round(raw.webColumns!)))
+    : DEFAULT_SETTINGS.webColumns;
+
+  const mobileColumns = Number.isFinite(raw.mobileColumns)
+    ? Math.min(3, Math.max(1, Math.round(raw.mobileColumns!)))
+    : DEFAULT_SETTINGS.mobileColumns;
+
+  return {
+    openRouterModel:
+      typeof raw.openRouterModel === 'string'
+        ? raw.openRouterModel
+        : DEFAULT_SETTINGS.openRouterModel,
+    albumCount,
+    topicPrompt:
+      typeof raw.topicPrompt === 'string' ? raw.topicPrompt : DEFAULT_SETTINGS.topicPrompt,
+    temperature,
+    appleMusicStorefront:
+      typeof raw.appleMusicStorefront === 'string'
+        ? raw.appleMusicStorefront
+        : DEFAULT_SETTINGS.appleMusicStorefront,
+    artworkSize,
+    cardAspectRatio:
+      typeof raw.cardAspectRatio === 'string'
+        ? raw.cardAspectRatio
+        : DEFAULT_SETTINGS.cardAspectRatio,
+    webColumns,
+    mobileColumns,
+  };
+}
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadSettings() {
+      try {
+        const stored = await AsyncStorage.getItem(STORAGE_KEY);
+        if (stored && mounted) {
+          const parsed = JSON.parse(stored) as Partial<AppSettings>;
+          setSettings(sanitizeSettings(parsed));
+        }
+      } catch {
+        // Ignore storage read errors and fall back to defaults.
+      } finally {
+        if (mounted) {
+          setIsLoaded(true);
+        }
+      }
+    }
+
+    loadSettings();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const persist = useCallback((next: AppSettings) => {
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {
+      // Ignore storage write errors.
+    });
+  }, []);
+
+  const updateSettings = useCallback(
+    (partial: Partial<AppSettings>) => {
+      setSettings((prev) => {
+        const next = sanitizeSettings({ ...prev, ...partial });
+        persist(next);
+        return next;
+      });
+    },
+    [persist]
+  );
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+    persist(DEFAULT_SETTINGS);
+  }, [persist]);
+
+  return (
+    <SettingsContext.Provider value={{ settings, isLoaded, updateSettings, resetSettings }}>
+      {children}
+    </SettingsContext.Provider>
+  );
+}
+
+export function useSettings(): SettingsContextValue {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) {
+    throw new Error('useSettings must be used within a SettingsProvider.');
+  }
+  return ctx;
+}

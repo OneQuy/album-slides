@@ -1,0 +1,88 @@
+export interface AppSettings {
+  openRouterModel: string;
+  albumCount: number;
+  topicPrompt: string;
+  temperature: number;
+  appleMusicStorefront: string;
+  artworkSize: number;
+  cardAspectRatio: string;
+  webColumns: number;
+  mobileColumns: number;
+}
+
+export const MIN_ALBUM_COUNT = 1;
+export const MAX_ALBUM_COUNT = 10;
+
+export const DEFAULT_OPENROUTER_MODEL =
+  process.env.EXPO_PUBLIC_OPENROUTER_MODEL?.trim() || 'openai/gpt-4o-mini';
+
+export const DEFAULT_APPLE_MUSIC_STOREFRONT =
+  process.env.EXPO_PUBLIC_APPLE_MUSIC_STOREFRONT?.trim() || 'us';
+
+export const DEFAULT_TOPIC_PROMPT = `You are a music curator creating viral TikTok photo carousel slides about albums.
+Return ONLY valid JSON matching the exact schema requested.
+Rules:
+- Pick a fresh, creative, specific random vibe, mood, aesthetic, era, or listening scenario (avoid repeating clichés like generic "sad songs" or "happy songs").
+- Choose {{albumCount}} real, well-known or critically acclaimed studio albums that are available on Apple Music and fit the topic closely.
+- Each album should be by a different artist whenever possible.
+- "title": short catchy TikTok title starting with "Albums for...", max 7 words.
+- "shortDescription": starts with "Here are {{albumCount}} albums that...", max 20 words.
+- "longDescription": starts with "Here are {{albumCount}} albums that...", 2-3 vivid sentences describing the vibe and why these records fit.
+- "hashtags": a single string of space-separated lowercase hashtags for the artists of those albums (no spaces inside each hashtag, e.g. "#frankocean #tameimpala #chromatics").
+- "albums": array of exactly {{albumCount}} objects with "title", "mainArtist", and numeric "releaseYear".`;
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  openRouterModel: DEFAULT_OPENROUTER_MODEL,
+  albumCount: 5,
+  topicPrompt: DEFAULT_TOPIC_PROMPT,
+  temperature: 1,
+  appleMusicStorefront: DEFAULT_APPLE_MUSIC_STOREFRONT,
+  artworkSize: 1000,
+  cardAspectRatio: '4/5',
+  webColumns: 2,
+  mobileColumns: 1,
+};
+
+export const WEB_COLUMNS_PRESETS = [1, 2, 3, 4] as const;
+export const MOBILE_COLUMNS_PRESETS = [1, 2, 3] as const;
+
+export const CARD_RATIO_PRESETS = [
+  { label: '4:5', value: '4/5' },
+  { label: '3:4', value: '3/4' },
+  { label: '9:16', value: '9/16' },
+  { label: '1:1', value: '1/1' },
+] as const;
+
+export function parseCardAspectRatio(value: string): number {
+  const parts = value
+    .trim()
+    .split(/[/:]/)
+    .map((p) => Number.parseFloat(p.trim()));
+
+  if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && parts[0] > 0 && parts[1] > 0) {
+    const ratio = parts[0] / parts[1];
+    return Math.min(2, Math.max(0.4, ratio));
+  }
+
+  return 4 / 5;
+}
+
+export const MODEL_PRESETS = [
+  'openai/gpt-4o-mini',
+  'openai/gpt-4.1-mini',
+  'anthropic/claude-3.5-haiku',
+  'google/gemini-2.5-flash',
+] as const;
+
+export const ALBUM_COUNT_PRESETS = [3, 5, 7, 10] as const;
+
+export const TEMPERATURE_PRESETS = [
+  { label: 'Focused (0.3)', value: 0.3 },
+  { label: 'Balanced (0.7)', value: 0.7 },
+  { label: 'Creative (1.0)', value: 1 },
+  { label: 'Wild (1.3)', value: 1.3 },
+] as const;
+
+export const STOREFRONT_PRESETS = ['us', 'gb', 'jp', 'vn', 'ca', 'au'] as const;
+
+export const ARTWORK_SIZE_PRESETS = [600, 1000, 1500, 3000] as const;

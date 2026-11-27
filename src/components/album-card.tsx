@@ -1,0 +1,497 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+
+import {
+  LosslessIcon,
+  PlayIcon,
+  PlusIcon,
+  ShuffleIcon,
+} from '@/components/album-card-icons';
+
+import { Spacing } from '@/constants/theme';
+import { useSettings } from '@/context/settings-context';
+import { useTheme } from '@/hooks/use-theme';
+import type { ResolvedAlbum } from '@/types/album-slides';
+import { parseCardAspectRatio } from '@/types/settings';
+import { buildCardFilename, saveViewAsJpg } from '@/utils/save-card-image';
+
+export interface AlbumCardHandle {
+  saveAsJpg: () => Promise<void>;
+}
+
+interface AlbumCardProps {
+  album: ResolvedAlbum;
+  index: number;
+  isLoadingCover: boolean;
+}
+
+export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function AlbumCard(
+  { album, index, isLoadingCover },
+  ref
+) {
+  const theme = useTheme();
+  const { settings } = useSettings();
+  const cardRef = useRef<ComponentRef<typeof View> | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null);
+
+  const aspectRatio = parseCardAspectRatio(settings.cardAspectRatio);
+
+  const displayTitle = album.appleMusicTitle ?? album.title;
+  const displayArtist = album.appleMusicArtist ?? album.mainArtist;
+  const displayYear = album.appleMusicReleaseYear ?? album.releaseYear;
+  const displayGenre = album.genre;
+  const showLossless = album.isLossless !== false;
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCardLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setCardSize((prev) =>
+        prev && Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1
+          ? prev
+          : { width, height }
+      );
+    }
+  }, []);
+
+  const handleSaveAsJpg = useCallback(async () => {
+    if (saveState === 'saving') return;
+
+    setSaveState('saving');
+    setSaveError(null);
+
+    try {
+      const filename = buildCardFilename(index, displayTitle, displayArtist);
+      await saveViewAsJpg(cardRef, filename);
+      setSaveState('saved');
+
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = setTimeout(() => {
+        setSaveState('idle');
+      }, 2200);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to save image.';
+      setSaveError(message);
+      setSaveState('error');
+      throw err;
+    }
+  }, [displayArtist, displayTitle, index, saveState]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      saveAsJpg: handleSaveAsJpg,
+    }),
+    [handleSaveAsJpg]
+  );
+
+  const handleOpenAppleMusic = () => {
+    if (album.appleMusicUrl) {
+      Linking.openURL(album.appleMusicUrl).catch(() => {});
+    }
+  };
+
+  // Compute responsive inner dimensions from actual rendered card width & height.
+  // No upper cap on scale so desktop/web cards keep identical proportions to mobile.
+  const cardWidth = cardSize?.width ?? 360;
+  const cardHeight = cardSize?.height ?? cardWidth / aspectRatio;
+  const scale = Math.max(0.38, Math.min(cardWidth / 360, cardHeight / 450));
+
+  const coverSize = Math.round(Math.min(cardWidth * 0.7, cardHeight * 0.55));
+  const coverRadius = Math.round(coverSize * 0.065);
+  const padX = Math.round(cardWidth * 0.06);
+  const padY = Math.round(cardHeight * 0.045);
+
+  const titleFontSize = Math.round(24 * scale);
+  const titleLineHeight = Math.round(29 * scale);
+  const artistFontSize = Math.round(20 * scale);
+  const artistLineHeight = Math.round(25 * scale);
+  const metaFontSize = Math.max(10, Math.round(13 * scale));
+  const metaLineHeight = Math.max(14, Math.round(18 * scale));
+
+  const buttonSize = Math.round(50 * scale);
+  const playPillMinWidth = Math.round(166 * scale);
+  const playPillPadX = Math.round(30 * scale);
+  const playFontSize = Math.round(17 * scale);
+  const shuffleIconSize = Math.round(22 * scale);
+  const playIconSize = Math.round(18 * scale);
+  const addIconSize = Math.round(26 * scale);
+  const waveIconSize = Math.max(12, Math.round(15 * scale));
+
+  const infoMarginTop = Math.round(18 * scale);
+  const controlsMarginTop = Math.round(18 * scale);
+  const controlsGap = Math.round(14 * scale);
+  const metaGap = Math.round(6 * scale);
+  const playGap = Math.round(8 * scale);
+
+  return (
+    <View style={styles.wrapper}>
+      {/* Captured Card Area */}
+      <View
+        ref={cardRef}
+        collapsable={false}
+        onLayout={handleCardLayout}
+        style={[
+          styles.card,
+          {
+            aspectRatio,
+            paddingHorizontal: padX,
+            paddingVertical: padY,
+          },
+        ]}>
+        {/* Centered Square Artwork */}
+        <View
+          style={[
+            styles.coverShadow,
+            {
+              width: coverSize,
+              height: coverSize,
+              borderRadius: coverRadius,
+              backgroundColor: album.bgColor ?? '#262629',
+            },
+          ]}>
+          {album.artworkUrl ? (
+            <Image
+              source={{ uri: album.artworkUrl }}
+              style={[styles.coverImage, { borderRadius: coverRadius }]}
+              contentFit="cover"
+              transition={250}
+            />
+          ) : (
+            <View style={styles.placeholder}>
+              {isLoadingCover ? (
+                <ActivityIndicator color="#98989D" />
+              ) : (
+                <Text style={styles.placeholderText}>
+                  {album.error ?? 'No cover found'}
+                </Text>
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* Album Info */}
+        <View style={[styles.infoBlock, { marginTop: infoMarginTop, gap: Math.round(3 * scale) }]}>
+          <Text
+            style={[
+              styles.title,
+              { fontSize: titleFontSize, lineHeight: titleLineHeight },
+            ]}
+            numberOfLines={2}>
+            {displayTitle}
+          </Text>
+          <Text
+            style={[
+              styles.artist,
+              { fontSize: artistFontSize, lineHeight: artistLineHeight },
+            ]}
+            numberOfLines={1}>
+            {displayArtist}
+          </Text>
+
+          <View style={[styles.metaRow, { marginTop: Math.round(3 * scale), gap: metaGap }]}>
+            {displayGenre ? (
+              <>
+                <Text
+                  style={[
+                    styles.metaText,
+                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                  ]}>
+                  {displayGenre}
+                </Text>
+                <Text
+                  style={[
+                    styles.metaDot,
+                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                  ]}>
+                  ·
+                </Text>
+              </>
+            ) : null}
+
+            <Text
+              style={[
+                styles.metaText,
+                { fontSize: metaFontSize, lineHeight: metaLineHeight },
+              ]}>
+              {displayYear}
+            </Text>
+
+            {showLossless ? (
+              <>
+                <Text
+                  style={[
+                    styles.metaDot,
+                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                  ]}>
+                  ·
+                </Text>
+                <View style={styles.losslessBadge}>
+                  <LosslessIcon size={waveIconSize} color="#98989D" />
+                  <Text
+                    style={[
+                      styles.metaText,
+                      { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    ]}>
+                    Lossless
+                  </Text>
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Controls Row */}
+        <View
+          style={[
+            styles.controlsRow,
+            { marginTop: controlsMarginTop, gap: controlsGap },
+          ]}>
+          <Pressable
+            onPress={handleOpenAppleMusic}
+            style={({ pressed }) => [
+              styles.iconCircle,
+              {
+                width: buttonSize,
+                height: buttonSize,
+                borderRadius: buttonSize / 2,
+              },
+              pressed && styles.pressed,
+            ]}
+            accessibilityLabel="Shuffle album">
+            <ShuffleIcon size={shuffleIconSize} color="#FFFFFF" />
+          </Pressable>
+
+          <Pressable
+            onPress={handleOpenAppleMusic}
+            style={({ pressed }) => [
+              styles.playPill,
+              {
+                height: buttonSize,
+                minWidth: playPillMinWidth,
+                paddingHorizontal: playPillPadX,
+                borderRadius: buttonSize / 2,
+                gap: playGap,
+              },
+              pressed && styles.pressed,
+            ]}
+            accessibilityLabel={`Play ${displayTitle}`}>
+            <PlayIcon size={playIconSize} color="#000000" />
+            <Text style={[styles.playText, { fontSize: playFontSize }]}>Play</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleOpenAppleMusic}
+            style={({ pressed }) => [
+              styles.iconCircle,
+              {
+                width: buttonSize,
+                height: buttonSize,
+                borderRadius: buttonSize / 2,
+              },
+              pressed && styles.pressed,
+            ]}
+            accessibilityLabel={`Add ${displayTitle}`}>
+            <PlusIcon size={addIconSize} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Action Bar (excluded from screenshot) */}
+      <View style={styles.footerRow}>
+        <Text style={[styles.slideIndex, { color: theme.textSecondary }]}>
+          Slide {String(index + 1).padStart(2, '0')} · {settings.cardAspectRatio}
+        </Text>
+
+        <Pressable
+          onPress={() => {
+            handleSaveAsJpg().catch(() => {});
+          }}
+          disabled={isLoadingCover || saveState === 'saving'}
+          style={({ pressed }) => [
+            styles.saveButton,
+            { backgroundColor: theme.backgroundElement },
+            (pressed || isLoadingCover || saveState === 'saving') && styles.pressed,
+          ]}>
+          {saveState === 'saving' ? (
+            <ActivityIndicator size="small" color={theme.text} />
+          ) : saveState === 'saved' ? (
+            <Ionicons name="checkmark-circle" size={16} color="#30a46c" />
+          ) : (
+            <Ionicons name="download-outline" size={16} color={theme.text} />
+          )}
+          <Text
+            style={[
+              styles.saveButtonText,
+              { color: saveState === 'saved' ? '#30a46c' : theme.text },
+            ]}>
+            {saveState === 'saving'
+              ? 'Saving...'
+              : saveState === 'saved'
+                ? 'Saved JPG'
+                : 'Save JPG'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {saveError ? <Text style={styles.saveErrorText}>{saveError}</Text> : null}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  wrapper: {
+    gap: Spacing.two,
+  },
+  card: {
+    width: '100%',
+    backgroundColor: '#161617',
+    borderRadius: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  coverShadow: {
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  coverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.three,
+  },
+  placeholderText: {
+    color: '#98989D',
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  infoBlock: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  title: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    textAlign: 'center',
+  },
+  artist: {
+    color: '#EBEBF0',
+    fontWeight: '400',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 5,
+  },
+  metaText: {
+    color: '#98989D',
+    fontWeight: '500',
+  },
+  metaDot: {
+    color: '#98989D',
+    fontWeight: '700',
+  },
+  losslessBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircle: {
+    backgroundColor: '#262629',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playPill: {
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  playText: {
+    color: '#000000',
+    fontWeight: '600',
+    letterSpacing: -0.2,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.one,
+  },
+  slideIndex: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.four,
+  },
+  saveButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  saveErrorText: {
+    color: '#e5484d',
+    fontSize: 12,
+    paddingHorizontal: Spacing.one,
+  },
+  pressed: {
+    opacity: 0.72,
+  },
+});
