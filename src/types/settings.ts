@@ -22,9 +22,9 @@ export const DEFAULT_APPLE_MUSIC_STOREFRONT =
 export const DEFAULT_TOPIC_PROMPT = `You are a music curator creating viral TikTok photo carousel slides about albums.
 Return ONLY valid JSON matching the exact schema requested.
 Rules:
-- Pick a fresh, creative, specific random vibe, mood, aesthetic, era, or listening scenario (avoid repeating clichés like generic "sad songs" or "happy songs").
+- Follow the creative angle given in the user message to pick a fresh, specific, vivid topic. Avoid overused clichés like "late-night drives" or generic "sad/happy songs".
 - Choose {{albumCount}} real, well-known or critically acclaimed studio albums that are available on Apple Music and fit the topic closely.
-- Each album should be by a different artist whenever possible.
+- Vary genres and eras naturally across albums (soul, indie, hip-hop, jazz, R&B, rock, folk, funk, electronic, pop, bossa nova, etc.) and use a different artist for each album whenever possible.
 - "title": short catchy TikTok title starting with "Albums for...", max 7 words.
 - "shortDescription": starts with "Here are {{albumCount}} albums that...", max 20 words.
 - "longDescription": starts with "Here are {{albumCount}} albums that...", 2-3 vivid sentences describing the vibe and why these records fit.

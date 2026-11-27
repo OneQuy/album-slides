@@ -9,11 +9,70 @@ import {
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+const TOPIC_ANGLES = [
+  'slow Sunday mornings with coffee and sunlight',
+  'cooking dinner and hosting friends at home',
+  'golden hour coastal walks by the ocean',
+  'wandering through an art museum alone',
+  'getting ready for a big night out',
+  'cozy winter afternoons when it snows outside',
+  'nostalgic warm summer afternoons with friends',
+  'high-energy workouts, running, or feeling unstoppable',
+  'deep focus, studying, or creative work sessions',
+  'moving to a brand new city and starting fresh',
+  'healing after heartbreak and moving forward',
+  'watching the sunset at a beach bonfire',
+  'a scenic train ride through the countryside',
+  'stargazing in the desert far from city lights',
+  'main-character energy walking through a busy city',
+  'rainy afternoons curled up indoors with tea',
+  'first warm days of spring and fresh beginnings',
+  'crisp autumn days, fallen leaves, and sweaters',
+  'window-seat daydreaming on a long-haul flight',
+  'rooftop hangouts at dusk in the summer',
+  'browsing vintage record stores and quiet bookstores',
+  'biking through the neighborhood at sunset',
+  'euphoric dancefloor energy and letting loose',
+  'bittersweet coming-of-age nostalgia',
+  'quiet self-reflection and personal growth',
+  'warm vintage soul and vinyl listening sessions',
+  'psychedelic, mind-expanding sonic journeys',
+  'misty early-morning mountain hikes',
+  'sun-drenched Mediterranean vacation days',
+  'late-afternoon café people-watching',
+  'channeling pure confidence and bold ambition',
+  'escaping into surreal, dreamy soundscapes',
+  'unwinding after a long exhausting week',
+  'falling in love for the very first time',
+  'rebellious energy and breaking the rules',
+  'quiet insomnia at 3 AM when the world is asleep',
+] as const;
+
+const recentAngleIndices: number[] = [];
+
+function pickDiverseAngle(): string {
+  const availableIndices = TOPIC_ANGLES.map((_, index) => index).filter(
+    (index) => !recentAngleIndices.includes(index)
+  );
+  const pool =
+    availableIndices.length > 0
+      ? availableIndices
+      : TOPIC_ANGLES.map((_, index) => index);
+
+  const chosenIndex = pool[Math.floor(Math.random() * pool.length)];
+  recentAngleIndices.push(chosenIndex);
+  if (recentAngleIndices.length > 12) {
+    recentAngleIndices.shift();
+  }
+  return TOPIC_ANGLES[chosenIndex];
+}
+
 export interface GenerateTopicOptions {
   model?: string;
   albumCount?: number;
   topicPrompt?: string;
   temperature?: number;
+  excludeTopics?: string[];
 }
 
 function createTopicJsonSchema(albumCount: number) {
@@ -176,7 +235,14 @@ export async function generateRandomAlbumTopic(
     options.topicPrompt ?? DEFAULT_TOPIC_PROMPT,
     albumCount
   );
-  const randomSeed = Math.floor(Math.random() * 1_000_000);
+  const angle = pickDiverseAngle();
+  const excludeList = options.excludeTopics?.filter(Boolean).slice(-15) ?? [];
+  const exclusionNote =
+    excludeList.length > 0
+      ? ` Do NOT repeat or closely resemble any of these previous topics: ${excludeList.map((t) => `"${t}"`).join(', ')}.`
+      : '';
+
+  const userMessage = `Create a fresh, specific music topic inspired by this angle: "${angle}". Choose ${albumCount} ${albumCount === 1 ? 'album' : 'albums'} that genuinely fit this vibe (do NOT default to "late-night drives").${exclusionNote} Return only the JSON object.`;
 
   const response = await fetch(OPENROUTER_API_URL, {
     method: 'POST',
@@ -203,7 +269,7 @@ export async function generateRandomAlbumTopic(
         },
         {
           role: 'user',
-          content: `Generate a random music topic with ${albumCount} ${albumCount === 1 ? 'album' : 'albums'} (random seed: ${randomSeed}). Return only the JSON object.`,
+          content: userMessage,
         },
       ],
     }),

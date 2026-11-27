@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -34,6 +35,41 @@ export default function HomeScreen() {
   const cardRefs = useRef<(AlbumCardHandle | null)[]>([]);
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [saveAllStatus, setSaveAllStatus] = useState<string | null>(null);
+  const [copiedAll, setCopiedAll] = useState(false);
+  const copyAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyAllTimerRef.current) {
+        clearTimeout(copyAllTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyAllText = useCallback(async () => {
+    if (!result) return;
+    const textPayload = [
+      result.title,
+      result.shortDescription,
+      result.longDescription,
+      result.hashtags,
+    ]
+      .filter((part) => part.trim().length > 0)
+      .join('\n\n');
+
+    try {
+      await Clipboard.setStringAsync(textPayload);
+      setCopiedAll(true);
+      if (copyAllTimerRef.current) {
+        clearTimeout(copyAllTimerRef.current);
+      }
+      copyAllTimerRef.current = setTimeout(() => {
+        setCopiedAll(false);
+      }, 1800);
+    } catch {
+      // Ignore clipboard write errors.
+    }
+  }, [result]);
 
   const albumLabel = settings.albumCount === 1 ? 'Album' : 'Albums';
   const statusLabel =
@@ -210,6 +246,26 @@ export default function HomeScreen() {
                     />
                   </>
                 ) : null}
+
+                <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
+                <Pressable
+                  onPress={handleCopyAllText}
+                  style={({ pressed }) => [
+                    styles.copyJsonButton,
+                    { backgroundColor: theme.backgroundSelected },
+                    pressed && styles.generateButtonDisabled,
+                  ]}>
+                  <Ionicons
+                    name={copiedAll ? 'checkmark' : 'copy-outline'}
+                    size={16}
+                    color={copiedAll ? '#30a46c' : theme.text}
+                  />
+                  <ThemedText
+                    type="smallBold"
+                    style={{ color: copiedAll ? '#30a46c' : theme.text }}>
+                    {copiedAll ? 'Copied All' : 'Copy All Text'}
+                  </ThemedText>
+                </Pressable>
               </View>
 
               {status === 'success' ? (
@@ -359,6 +415,15 @@ const styles = StyleSheet.create({
   topicTitle: {
     fontSize: 24,
     lineHeight: 30,
+  },
+  copyJsonButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    borderRadius: Spacing.two,
+    paddingVertical: Spacing.two + 2,
+    paddingHorizontal: Spacing.three,
   },
   saveAllRow: {
     gap: Spacing.one,

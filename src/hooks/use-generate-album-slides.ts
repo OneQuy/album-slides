@@ -18,6 +18,7 @@ export function useGenerateAlbumSlides() {
   const [result, setResult] = useState<AlbumSlidesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const recentTopicsRef = useRef<string[]>([]);
 
   useEffect(() => {
     return () => {
@@ -40,11 +41,14 @@ export function useGenerateAlbumSlides() {
           albumCount: settings.albumCount,
           topicPrompt: settings.topicPrompt,
           temperature: settings.temperature,
+          excludeTopics: recentTopicsRef.current,
         },
         controller.signal
       );
 
       if (controller.signal.aborted) return;
+
+      recentTopicsRef.current = [...recentTopicsRef.current.slice(-14), topic.title];
 
       // Show the generated topic and album list immediately while covers are loading.
       setResult({
