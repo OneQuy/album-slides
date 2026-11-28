@@ -41,10 +41,23 @@ interface AlbumCardProps {
   album: ResolvedAlbum;
   index: number;
   isLoadingCover: boolean;
+  useArtworkColors?: boolean;
+}
+
+function isLightHexColor(hex?: string): boolean {
+  if (!hex) return false;
+  const cleaned = hex.replace('#', '');
+  if (cleaned.length !== 6) return false;
+  const r = Number.parseInt(cleaned.slice(0, 2), 16);
+  const g = Number.parseInt(cleaned.slice(2, 4), 16);
+  const b = Number.parseInt(cleaned.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return false;
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6;
 }
 
 export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function AlbumCard(
-  { album, index, isLoadingCover },
+  { album, index, isLoadingCover, useArtworkColors = false },
   ref
 ) {
   const theme = useTheme();
@@ -62,6 +75,31 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const displayYear = album.appleMusicReleaseYear ?? album.releaseYear;
   const displayGenre = album.genre;
   const showLossless = album.isLossless !== false;
+
+  const hasArtworkPalette = useArtworkColors && Boolean(album.bgColor);
+  const lightBg = hasArtworkPalette && isLightHexColor(album.bgColor);
+
+  const cardBgColor = hasArtworkPalette ? album.bgColor! : '#161617';
+  const titleColor = hasArtworkPalette ? (album.textColor1 ?? '#FFFFFF') : '#FFFFFF';
+  const artistColor = hasArtworkPalette
+    ? (album.textColor2 ?? album.textColor1 ?? '#EBEBF0')
+    : '#EBEBF0';
+  const metaColor = hasArtworkPalette
+    ? (album.textColor3 ?? album.textColor2 ?? '#98989D')
+    : '#98989D';
+  const playBgColor = hasArtworkPalette ? (album.textColor1 ?? '#FFFFFF') : '#FFFFFF';
+  const playFgColor = hasArtworkPalette ? (album.bgColor ?? '#000000') : '#000000';
+  const circleBgColor = hasArtworkPalette
+    ? lightBg
+      ? 'rgba(0, 0, 0, 0.1)'
+      : 'rgba(255, 255, 255, 0.14)'
+    : '#262629';
+  const circleIconColor = hasArtworkPalette ? (album.textColor1 ?? '#FFFFFF') : '#FFFFFF';
+  const coverBorderColor = hasArtworkPalette
+    ? lightBg
+      ? 'rgba(0, 0, 0, 0.12)'
+      : 'rgba(255, 255, 255, 0.14)'
+    : 'rgba(255, 255, 255, 0.12)';
 
   useEffect(() => {
     return () => {
@@ -90,7 +128,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
 
     try {
       const filename = buildCardFilename(index, displayTitle, displayArtist);
-      await saveViewAsJpg(cardRef, filename);
+      await saveViewAsJpg(cardRef, filename, cardBgColor);
       setSaveState('saved');
 
       if (resetTimerRef.current) {
@@ -105,7 +143,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
       setSaveState('error');
       throw err;
     }
-  }, [displayArtist, displayTitle, index, saveState]);
+  }, [cardBgColor, displayArtist, displayTitle, index, saveState]);
 
   useImperativeHandle(
     ref,
@@ -165,6 +203,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
           styles.card,
           {
             aspectRatio,
+            backgroundColor: cardBgColor,
             paddingHorizontal: padX,
             paddingVertical: padY,
           },
@@ -177,6 +216,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
               width: coverSize,
               height: coverSize,
               borderRadius: coverRadius,
+              borderColor: coverBorderColor,
               backgroundColor: album.bgColor ?? '#262629',
             },
           ]}>
@@ -190,9 +230,9 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
           ) : (
             <View style={styles.placeholder}>
               {isLoadingCover ? (
-                <ActivityIndicator color="#98989D" />
+                <ActivityIndicator color={metaColor} />
               ) : (
-                <Text style={styles.placeholderText}>
+                <Text style={[styles.placeholderText, { color: metaColor }]}>
                   {album.error ?? 'No cover found'}
                 </Text>
               )}
@@ -205,7 +245,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
           <Text
             style={[
               styles.title,
-              { fontSize: titleFontSize, lineHeight: titleLineHeight },
+              { color: titleColor, fontSize: titleFontSize, lineHeight: titleLineHeight },
             ]}
             numberOfLines={2}>
             {displayTitle}
@@ -213,7 +253,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
           <Text
             style={[
               styles.artist,
-              { fontSize: artistFontSize, lineHeight: artistLineHeight },
+              { color: artistColor, fontSize: artistFontSize, lineHeight: artistLineHeight },
             ]}
             numberOfLines={1}>
             {displayArtist}
@@ -225,14 +265,14 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
                 <Text
                   style={[
                     styles.metaText,
-                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
                   ]}>
                   {displayGenre}
                 </Text>
                 <Text
                   style={[
                     styles.metaDot,
-                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
                   ]}>
                   ·
                 </Text>
@@ -242,7 +282,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
             <Text
               style={[
                 styles.metaText,
-                { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
               ]}>
               {displayYear}
             </Text>
@@ -252,16 +292,16 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
                 <Text
                   style={[
                     styles.metaDot,
-                    { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
                   ]}>
                   ·
                 </Text>
                 <View style={styles.losslessBadge}>
-                  <LosslessIcon size={waveIconSize} color="#98989D" />
+                  <LosslessIcon size={waveIconSize} color={metaColor} />
                   <Text
                     style={[
                       styles.metaText,
-                      { fontSize: metaFontSize, lineHeight: metaLineHeight },
+                      { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
                     ]}>
                     Lossless
                   </Text>
@@ -285,11 +325,12 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
                 width: buttonSize,
                 height: buttonSize,
                 borderRadius: buttonSize / 2,
+                backgroundColor: circleBgColor,
               },
               pressed && styles.pressed,
             ]}
             accessibilityLabel="Shuffle album">
-            <ShuffleIcon size={shuffleIconSize} color="#FFFFFF" />
+            <ShuffleIcon size={shuffleIconSize} color={circleIconColor} />
           </Pressable>
 
           <Pressable
@@ -301,13 +342,16 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
                 minWidth: playPillMinWidth,
                 paddingHorizontal: playPillPadX,
                 borderRadius: buttonSize / 2,
+                backgroundColor: playBgColor,
                 gap: playGap,
               },
               pressed && styles.pressed,
             ]}
             accessibilityLabel={`Play ${displayTitle}`}>
-            <PlayIcon size={playIconSize} color="#000000" />
-            <Text style={[styles.playText, { fontSize: playFontSize }]}>Play</Text>
+            <PlayIcon size={playIconSize} color={playFgColor} />
+            <Text style={[styles.playText, { color: playFgColor, fontSize: playFontSize }]}>
+              Play
+            </Text>
           </Pressable>
 
           <Pressable
@@ -318,11 +362,12 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
                 width: buttonSize,
                 height: buttonSize,
                 borderRadius: buttonSize / 2,
+                backgroundColor: circleBgColor,
               },
               pressed && styles.pressed,
             ]}
             accessibilityLabel={`Add ${displayTitle}`}>
-            <PlusIcon size={addIconSize} color="#FFFFFF" />
+            <PlusIcon size={addIconSize} color={circleIconColor} />
           </Pressable>
         </View>
       </View>

@@ -22,6 +22,10 @@ export interface ResolvedAlbum extends GeneratedAlbum {
   isLossless?: boolean;
   artworkUrl: string | null;
   bgColor?: string;
+  textColor1?: string;
+  textColor2?: string;
+  textColor3?: string;
+  textColor4?: string;
   appleMusicUrl?: string;
   error?: string;
 }

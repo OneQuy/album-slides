@@ -17,7 +17,11 @@ export function buildCardFilename(index: number, title: string, artist: string):
   return `${prefix}-${slug || 'album'}.jpg`;
 }
 
-export async function saveViewAsJpg(ref: CardViewRef, filename: string): Promise<void> {
+export async function saveViewAsJpg(
+  ref: CardViewRef,
+  filename: string,
+  backgroundColor = '#161617'
+): Promise<void> {
   const node = ref.current as unknown as HTMLElement | null;
   if (!node) {
     throw new Error('Album card is not ready to capture.');
@@ -27,7 +31,7 @@ export async function saveViewAsJpg(ref: CardViewRef, filename: string): Promise
     quality: 0.95,
     pixelRatio: 2,
     cacheBust: true,
-    backgroundColor: '#161617',
+    backgroundColor,
   });
 
   const link = document.createElement('a');

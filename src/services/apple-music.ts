@@ -13,6 +13,10 @@ interface AppleMusicArtworkResource {
   width?: number;
   height?: number;
   bgColor?: string;
+  textColor1?: string;
+  textColor2?: string;
+  textColor3?: string;
+  textColor4?: string;
 }
 
 interface AppleMusicAlbumResource {
@@ -52,6 +56,13 @@ function normalizeText(value: string): string {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function formatHexColor(hex?: string): string | undefined {
+  if (!hex) return undefined;
+  const trimmed = hex.trim();
+  if (!trimmed) return undefined;
+  return trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
 }
 
 function formatArtworkUrl(
@@ -208,9 +219,11 @@ export async function searchAlbumOnAppleMusic(
     genre: primaryGenre,
     isLossless,
     artworkUrl: formatArtworkUrl(bestMatch.attributes.artwork, artworkSize),
-    bgColor: bestMatch.attributes.artwork?.bgColor
-      ? `#${bestMatch.attributes.artwork.bgColor}`
-      : undefined,
+    bgColor: formatHexColor(bestMatch.attributes.artwork?.bgColor),
+    textColor1: formatHexColor(bestMatch.attributes.artwork?.textColor1),
+    textColor2: formatHexColor(bestMatch.attributes.artwork?.textColor2),
+    textColor3: formatHexColor(bestMatch.attributes.artwork?.textColor3),
+    textColor4: formatHexColor(bestMatch.attributes.artwork?.textColor4),
     appleMusicUrl: bestMatch.attributes.url,
   };
 }
