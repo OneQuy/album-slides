@@ -67,6 +67,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null);
+  const [isTwoLineTitle, setIsTwoLineTitle] = useState(false);
 
   const aspectRatio = parseCardAspectRatio(settings.cardAspectRatio);
 
@@ -108,6 +109,10 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
       }
     };
   }, []);
+
+  useEffect(() => {
+    setIsTwoLineTitle(false);
+  }, [displayTitle, aspectRatio, cardSize?.width]);
 
   const handleCardLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -165,17 +170,22 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const cardHeight = cardSize?.height ?? cardWidth / aspectRatio;
   const scale = Math.max(0.38, Math.min(cardWidth / 360, cardHeight / 450));
 
-  const coverSize = Math.round(Math.min(cardWidth * 0.7, cardHeight * 0.55));
-  const coverRadius = Math.round(coverSize * 0.065);
-  const padX = Math.round(cardWidth * 0.06);
-  const padY = Math.round(cardHeight * 0.045);
-
   const titleFontSize = Math.round(24 * scale);
   const titleLineHeight = Math.round(29 * scale);
   const artistFontSize = Math.round(20 * scale);
   const artistLineHeight = Math.round(25 * scale);
   const metaFontSize = Math.max(10, Math.round(13 * scale));
   const metaLineHeight = Math.max(14, Math.round(18 * scale));
+
+  // Keep 1-line layout unchanged; when title wraps to 2 lines, reclaim vertical space
+  // from artwork height and vertical margins so bottom controls never clip outside the card.
+  const baseCoverSize = Math.round(Math.min(cardWidth * 0.7, cardHeight * 0.55));
+  const coverSize = isTwoLineTitle
+    ? Math.max(Math.round(cardHeight * 0.36), baseCoverSize - Math.round(titleLineHeight * 0.85))
+    : baseCoverSize;
+  const coverRadius = Math.round(coverSize * 0.065);
+  const padX = Math.round(cardWidth * 0.06);
+  const padY = Math.round(cardHeight * (isTwoLineTitle ? 0.032 : 0.045));
 
   const buttonSize = Math.round(50 * scale);
   const playPillMinWidth = Math.round(166 * scale);
@@ -186,11 +196,20 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const addIconSize = Math.round(26 * scale);
   const waveIconSize = Math.max(12, Math.round(15 * scale));
 
-  const infoMarginTop = Math.round(18 * scale);
-  const controlsMarginTop = Math.round(18 * scale);
+  const infoMarginTop = Math.round((isTwoLineTitle ? 13 : 18) * scale);
+  const controlsMarginTop = Math.round((isTwoLineTitle ? 13 : 18) * scale);
   const controlsGap = Math.round(14 * scale);
   const metaGap = Math.round(6 * scale);
   const playGap = Math.round(8 * scale);
+
+  const handleTitleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const measuredHeight = event.nativeEvent.layout.height;
+      const wrapsToMultipleLines = measuredHeight > titleLineHeight * 1.4;
+      setIsTwoLineTitle((prev) => (prev === wrapsToMultipleLines ? prev : wrapsToMultipleLines));
+    },
+    [titleLineHeight]
+  );
 
   return (
     <View style={styles.wrapper}>
@@ -243,6 +262,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
         {/* Album Info */}
         <View style={[styles.infoBlock, { marginTop: infoMarginTop, gap: Math.round(3 * scale) }]}>
           <Text
+            onLayout={handleTitleLayout}
             style={[
               styles.title,
               { color: titleColor, fontSize: titleFontSize, lineHeight: titleLineHeight },
