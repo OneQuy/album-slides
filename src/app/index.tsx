@@ -36,7 +36,6 @@ export default function HomeScreen() {
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [saveAllStatus, setSaveAllStatus] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
-  const [useArtworkColors, setUseArtworkColors] = useState(false);
   const copyAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -295,44 +294,6 @@ export default function HomeScreen() {
                       {saveAllStatus}
                     </ThemedText>
                   ) : null}
-
-                  <View style={styles.colorToggleRow}>
-                    <Pressable
-                      onPress={() => setUseArtworkColors(false)}
-                      style={({ pressed }) => [
-                        styles.colorToggleButton,
-                        {
-                          backgroundColor: !useArtworkColors
-                            ? theme.text
-                            : theme.backgroundElement,
-                        },
-                        pressed && styles.generateButtonDisabled,
-                      ]}>
-                      <ThemedText
-                        type="smallBold"
-                        style={{ color: !useArtworkColors ? theme.background : theme.text }}>
-                        No Color
-                      </ThemedText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => setUseArtworkColors(true)}
-                      style={({ pressed }) => [
-                        styles.colorToggleButton,
-                        {
-                          backgroundColor: useArtworkColors
-                            ? theme.text
-                            : theme.backgroundElement,
-                        },
-                        pressed && styles.generateButtonDisabled,
-                      ]}>
-                      <ThemedText
-                        type="smallBold"
-                        style={{ color: useArtworkColors ? theme.background : theme.text }}>
-                        Color
-                      </ThemedText>
-                    </Pressable>
-                  </View>
                 </View>
               ) : null}
 
@@ -352,7 +313,7 @@ export default function HomeScreen() {
                             album={album}
                             index={index}
                             isLoadingCover={status === 'fetching_covers'}
-                            useArtworkColors={useArtworkColors}
+                            useArtworkColors={settings.useArtworkColors}
                           />
                         </View>
                       );
@@ -479,18 +440,6 @@ const styles = StyleSheet.create({
   },
   saveAllHint: {
     textAlign: 'center',
-  },
-  colorToggleRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    marginTop: Spacing.one,
-  },
-  colorToggleButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.two + 2,
-    borderRadius: Spacing.three,
   },
   albumsList: {
     gap: Spacing.four,

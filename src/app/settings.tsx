@@ -273,6 +273,53 @@ export default function SettingsScreen() {
 
             <View style={[styles.section, { backgroundColor: theme.backgroundElement }]}>
               <View style={styles.sectionHeader}>
+                <ThemedText type="smallBold">Card Color Mode</ThemedText>
+                <ThemedText type="code" themeColor="textSecondary">
+                  {settings.useArtworkColors ? 'Color' : 'No Color'}
+                </ThemedText>
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                Use Apple Music artwork colors (bgColor, textColor1–3) or keep a neutral dark card.
+              </ThemedText>
+              <View style={styles.chipsRow}>
+                <Pressable
+                  onPress={() => updateSettings({ useArtworkColors: true })}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: settings.useArtworkColors
+                        ? theme.text
+                        : theme.backgroundSelected,
+                    },
+                  ]}>
+                  <ThemedText
+                    type="small"
+                    style={{ color: settings.useArtworkColors ? theme.background : theme.text }}>
+                    Color
+                  </ThemedText>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => updateSettings({ useArtworkColors: false })}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: !settings.useArtworkColors
+                        ? theme.text
+                        : theme.backgroundSelected,
+                    },
+                  ]}>
+                  <ThemedText
+                    type="small"
+                    style={{ color: !settings.useArtworkColors ? theme.background : theme.text }}>
+                    No Color
+                  </ThemedText>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={[styles.section, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.sectionHeader}>
                 <ThemedText type="smallBold">Card Aspect Ratio (W/H)</ThemedText>
                 <ThemedText type="code" themeColor="textSecondary">
                   {settings.cardAspectRatio}

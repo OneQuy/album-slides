@@ -58,6 +58,10 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
       typeof raw.cardAspectRatio === 'string'
         ? raw.cardAspectRatio
         : DEFAULT_SETTINGS.cardAspectRatio,
+    useArtworkColors:
+      typeof raw.useArtworkColors === 'boolean'
+        ? raw.useArtworkColors
+        : DEFAULT_SETTINGS.useArtworkColors,
     webColumns,
     mobileColumns,
   };

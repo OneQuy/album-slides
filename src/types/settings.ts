@@ -6,6 +6,7 @@ export interface AppSettings {
   appleMusicStorefront: string;
   artworkSize: number;
   cardAspectRatio: string;
+  useArtworkColors: boolean;
   webColumns: number;
   mobileColumns: number;
 }
@@ -39,6 +40,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appleMusicStorefront: DEFAULT_APPLE_MUSIC_STOREFRONT,
   artworkSize: 1000,
   cardAspectRatio: '4/5',
+  useArtworkColors: true,
   webColumns: 2,
   mobileColumns: 1,
 };
