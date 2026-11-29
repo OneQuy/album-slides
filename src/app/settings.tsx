@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useSettings } from '@/context/settings-context';
+import { useJsonBinSync } from '@/hooks/use-jsonbin-sync';
 import { useTheme } from '@/hooks/use-theme';
 import {
   ALBUM_COUNT_PRESETS,
@@ -39,6 +41,8 @@ import {
 export default function SettingsScreen() {
   const theme = useTheme();
   const { settings, updateSettings, resetSettings } = useSettings();
+  const sync = useJsonBinSync();
+  const isSyncing = sync.status !== 'idle';
 
   const inputStyle = [
     styles.input,
@@ -699,6 +703,66 @@ export default function SettingsScreen() {
               </Pressable>
             </View>
 
+            {/* Sync via JSONBin */}
+            <View style={[styles.section, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Sync Settings (JSONBin.io)</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Pack all settings into one JSON and push/pull it across devices. The API key and Bin
+                ID are read from .env (EXPO_PUBLIC_JSONBIN_API_KEY / EXPO_PUBLIC_JSONBIN_BIN_ID)
+                and are not part of the synced JSON.
+              </ThemedText>
+
+              {!sync.isConfigured ? (
+                <ThemedText type="small" style={styles.invalidHex}>
+                  EXPO_PUBLIC_JSONBIN_API_KEY is not set in .env.
+                </ThemedText>
+              ) : null}
+
+              <View style={styles.syncButtonsRow}>
+                <Pressable
+                  onPress={sync.push}
+                  disabled={isSyncing || !sync.isConfigured}
+                  style={({ pressed }) => [
+                    styles.syncButton,
+                    { backgroundColor: theme.text },
+                    (pressed || isSyncing || !sync.isConfigured) && styles.dimmed,
+                  ]}>
+                  {sync.status === 'pushing' ? (
+                    <ActivityIndicator size="small" color={theme.background} />
+                  ) : (
+                    <Ionicons name="cloud-upload-outline" size={16} color={theme.background} />
+                  )}
+                  <ThemedText type="smallBold" style={{ color: theme.background }}>
+                    Push
+                  </ThemedText>
+                </Pressable>
+
+                <Pressable
+                  onPress={sync.pull}
+                  disabled={isSyncing || !sync.isConfigured}
+                  style={({ pressed }) => [
+                    styles.syncButton,
+                    { backgroundColor: theme.backgroundSelected },
+                    (pressed || isSyncing || !sync.isConfigured) && styles.dimmed,
+                  ]}>
+                  {sync.status === 'pulling' ? (
+                    <ActivityIndicator size="small" color={theme.text} />
+                  ) : (
+                    <Ionicons name="cloud-download-outline" size={16} color={theme.text} />
+                  )}
+                  <ThemedText type="smallBold">Pull</ThemedText>
+                </Pressable>
+              </View>
+
+              {sync.message ? (
+                <ThemedText
+                  type="small"
+                  style={sync.message.kind === 'error' ? styles.invalidHex : styles.syncSuccess}>
+                  {sync.message.text}
+                </ThemedText>
+              ) : null}
+            </View>
+
             {/* Reset All */}
             <Pressable
               onPress={resetSettings}
@@ -840,6 +904,22 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
+  },
+  syncButtonsRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  syncButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    borderRadius: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  syncSuccess: {
+    color: '#30a46c',
   },
   invalidHex: {
     color: '#e5484d',
