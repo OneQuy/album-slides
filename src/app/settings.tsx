@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -17,12 +18,16 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   ALBUM_COUNT_PRESETS,
   ARTWORK_SIZE_PRESETS,
+  BANNER_COLOR_PRESETS,
   CARD_RATIO_PRESETS,
+  DEFAULT_SETTINGS,
   DEFAULT_TOPIC_PROMPT,
+  HEX_COLOR_REGEX,
   MAX_ALBUM_COUNT,
   MIN_ALBUM_COUNT,
   MOBILE_COLUMNS_PRESETS,
   MODEL_PRESETS,
+  resolveHexColor,
   STOREFRONT_PRESETS,
   TEMPERATURE_PRESETS,
   WEB_COLUMNS_PRESETS,
@@ -457,6 +462,143 @@ export default function SettingsScreen() {
               </View>
             </View>
 
+            {/* Promo Banner */}
+            <View style={[styles.section, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Card Bottom Banner</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Text and colors of the promo line at the bottom of each card. Leave both texts
+                empty to show a plain colored bar.
+              </ThemedText>
+
+              <View
+                style={[
+                  styles.bannerPreview,
+                  { backgroundColor: resolveHexColor(settings.bannerBgColor, '#000000') },
+                ]}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.bannerPreviewText,
+                    { color: resolveHexColor(settings.bannerSloganColor, '#FFFFFF') },
+                  ]}>
+                  {settings.bannerBrandText.trim() ? (
+                    <Text
+                      style={{
+                        color: resolveHexColor(settings.bannerBrandColor, '#FFD700'),
+                        fontWeight: '600',
+                      }}>
+                      {settings.bannerBrandText.trim()}
+                    </Text>
+                  ) : null}
+                  {settings.bannerBrandText.trim() && settings.bannerSloganText.trim()
+                    ? ' — '
+                    : ''}
+                  {settings.bannerSloganText.trim()}
+                </Text>
+              </View>
+
+              <ThemedText type="small">Brand text</ThemedText>
+              <TextInput
+                value={settings.bannerBrandText}
+                onChangeText={(text) => updateSettings({ bannerBrandText: text })}
+                placeholder="elebean.com"
+                placeholderTextColor={theme.textSecondary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={inputStyle}
+              />
+
+              <ThemedText type="small">Slogan text</ThemedText>
+              <TextInput
+                value={settings.bannerSloganText}
+                onChangeText={(text) => updateSettings({ bannerSloganText: text })}
+                placeholder="an Apple Music stats app"
+                placeholderTextColor={theme.textSecondary}
+                autoCorrect={false}
+                style={inputStyle}
+              />
+
+              {(
+                [
+                  ['Background color', 'bannerBgColor'],
+                  ['Brand text color', 'bannerBrandColor'],
+                  ['Slogan text color', 'bannerSloganColor'],
+                ] as const
+              ).map(([label, key]) => {
+                const value = settings[key];
+                const isValid = HEX_COLOR_REGEX.test(
+                  value.trim().startsWith('#') ? value.trim() : `#${value.trim()}`
+                );
+                return (
+                  <View key={key} style={styles.colorField}>
+                    <View style={styles.sectionHeader}>
+                      <ThemedText type="small">{label}</ThemedText>
+                      {!isValid ? (
+                        <ThemedText type="code" style={styles.invalidHex}>
+                          invalid hex
+                        </ThemedText>
+                      ) : null}
+                    </View>
+                    <View style={styles.colorInputRow}>
+                      <View
+                        style={[
+                          styles.colorSwatchLarge,
+                          {
+                            backgroundColor: resolveHexColor(value, '#000000'),
+                            borderColor: theme.backgroundSelected,
+                          },
+                        ]}
+                      />
+                      <TextInput
+                        value={value}
+                        onChangeText={(text) => updateSettings({ [key]: text })}
+                        placeholder="#000000"
+                        placeholderTextColor={theme.textSecondary}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        maxLength={7}
+                        style={[inputStyle, styles.colorTextInput]}
+                      />
+                    </View>
+                    <View style={styles.chipsRow}>
+                      {BANNER_COLOR_PRESETS.map((preset) => (
+                        <Pressable
+                          key={`${key}-${preset}`}
+                          onPress={() => updateSettings({ [key]: preset })}
+                          accessibilityLabel={`${label} ${preset}`}
+                          style={[
+                            styles.colorSwatch,
+                            {
+                              backgroundColor: preset,
+                              borderColor:
+                                value.trim().toUpperCase() === preset
+                                  ? theme.text
+                                  : theme.backgroundSelected,
+                              borderWidth: value.trim().toUpperCase() === preset ? 2 : 1,
+                            },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+
+              <Pressable
+                onPress={() =>
+                  updateSettings({
+                    bannerBrandText: DEFAULT_SETTINGS.bannerBrandText,
+                    bannerSloganText: DEFAULT_SETTINGS.bannerSloganText,
+                    bannerBgColor: DEFAULT_SETTINGS.bannerBgColor,
+                    bannerBrandColor: DEFAULT_SETTINGS.bannerBrandColor,
+                    bannerSloganColor: DEFAULT_SETTINGS.bannerSloganColor,
+                  })
+                }
+                style={({ pressed }) => pressed && styles.dimmed}>
+                <ThemedText type="linkPrimary">Reset Banner</ThemedText>
+              </Pressable>
+            </View>
+
             {/* Reset All */}
             <Pressable
               onPress={resetSettings}
@@ -550,6 +692,44 @@ const styles = StyleSheet.create({
   promptInput: {
     minHeight: 180,
     lineHeight: 20,
+  },
+  bannerPreview: {
+    paddingVertical: 8,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerPreviewText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '400',
+    textAlign: 'center',
+  },
+  colorField: {
+    gap: Spacing.two,
+  },
+  colorInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  colorTextInput: {
+    flex: 1,
+  },
+  colorSwatchLarge: {
+    width: 40,
+    height: 40,
+    borderRadius: Spacing.two,
+    borderWidth: 1,
+  },
+  colorSwatch: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  invalidHex: {
+    color: '#e5484d',
   },
   resetAllButton: {
     borderWidth: 1,

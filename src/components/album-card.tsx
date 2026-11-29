@@ -30,7 +30,7 @@ import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/context/settings-context';
 import { useTheme } from '@/hooks/use-theme';
 import type { ResolvedAlbum } from '@/types/album-slides';
-import { parseCardAspectRatio } from '@/types/settings';
+import { DEFAULT_SETTINGS, parseCardAspectRatio, resolveHexColor } from '@/types/settings';
 import { buildCardFilename, saveViewAsJpg } from '@/utils/save-card-image';
 
 export interface AlbumCardHandle {
@@ -70,6 +70,18 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const [isTwoLineTitle, setIsTwoLineTitle] = useState(false);
 
   const aspectRatio = parseCardAspectRatio(settings.cardAspectRatio);
+
+  const bannerBrandText = settings.bannerBrandText.trim();
+  const bannerSloganText = settings.bannerSloganText.trim();
+  const bannerBgColor = resolveHexColor(settings.bannerBgColor, DEFAULT_SETTINGS.bannerBgColor);
+  const bannerBrandColor = resolveHexColor(
+    settings.bannerBrandColor,
+    DEFAULT_SETTINGS.bannerBrandColor
+  );
+  const bannerSloganColor = resolveHexColor(
+    settings.bannerSloganColor,
+    DEFAULT_SETTINGS.bannerSloganColor
+  );
 
   const displayTitle = album.appleMusicTitle ?? album.title;
   const displayArtist = album.appleMusicArtist ?? album.mainArtist;
@@ -160,7 +172,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
 
   const handleOpenAppleMusic = () => {
     if (album.appleMusicUrl) {
-      Linking.openURL(album.appleMusicUrl).catch(() => {});
+      Linking.openURL(album.appleMusicUrl).catch(() => { });
     }
   };
 
@@ -168,7 +180,14 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   // No upper cap on scale so desktop/web cards keep identical proportions to mobile.
   const cardWidth = cardSize?.width ?? 360;
   const cardHeight = cardSize?.height ?? cardWidth / aspectRatio;
-  const scale = Math.max(0.38, Math.min(cardWidth / 360, cardHeight / 450));
+  const bannerScale = Math.max(0.38, cardWidth / 360);
+  const bannerFontSize = Math.max(9, Math.round(12 * bannerScale));
+  const bannerLineHeight = Math.max(12, Math.round(16 * bannerScale));
+  const bannerPadY = Math.max(4, Math.round(6 * bannerScale));
+  const bannerHeight = bannerLineHeight + bannerPadY * 2;
+
+  const bodyHeight = Math.max(120, cardHeight - bannerHeight);
+  const scale = Math.max(0.38, Math.min(cardWidth / 360, bodyHeight / 430));
 
   const titleFontSize = Math.round(24 * scale);
   const titleLineHeight = Math.round(29 * scale);
@@ -179,13 +198,13 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
 
   // Keep 1-line layout unchanged; when title wraps to 2 lines, reclaim vertical space
   // from artwork height and vertical margins so bottom controls never clip outside the card.
-  const baseCoverSize = Math.round(Math.min(cardWidth * 0.7, cardHeight * 0.55));
+  const baseCoverSize = Math.round(Math.min(cardWidth * 0.7, bodyHeight * 0.55));
   const coverSize = isTwoLineTitle
-    ? Math.max(Math.round(cardHeight * 0.36), baseCoverSize - Math.round(titleLineHeight * 0.85))
+    ? Math.max(Math.round(bodyHeight * 0.36), baseCoverSize - Math.round(titleLineHeight * 0.85))
     : baseCoverSize;
   const coverRadius = Math.round(coverSize * 0.065);
   const padX = Math.round(cardWidth * 0.06);
-  const padY = Math.round(cardHeight * (isTwoLineTitle ? 0.032 : 0.045));
+  const padY = Math.round(bodyHeight * (isTwoLineTitle ? 0.032 : 0.045));
 
   const buttonSize = Math.round(50 * scale);
   const playPillMinWidth = Math.round(166 * scale);
@@ -223,172 +242,209 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
           {
             aspectRatio,
             backgroundColor: cardBgColor,
-            paddingHorizontal: padX,
-            paddingVertical: padY,
           },
         ]}>
-        {/* Centered Square Artwork */}
         <View
           style={[
-            styles.coverShadow,
+            styles.cardBody,
             {
-              width: coverSize,
-              height: coverSize,
-              borderRadius: coverRadius,
-              borderColor: coverBorderColor,
-              backgroundColor: album.bgColor ?? '#262629',
+              paddingHorizontal: padX,
+              paddingVertical: padY,
             },
           ]}>
-          {album.artworkUrl ? (
-            <Image
-              source={{ uri: album.artworkUrl }}
-              style={[styles.coverImage, { borderRadius: coverRadius }]}
-              contentFit="cover"
-              transition={250}
-            />
-          ) : (
-            <View style={styles.placeholder}>
-              {isLoadingCover ? (
-                <ActivityIndicator color={metaColor} />
-              ) : (
-                <Text style={[styles.placeholderText, { color: metaColor }]}>
-                  {album.error ?? 'No cover found'}
-                </Text>
-              )}
-            </View>
-          )}
-        </View>
-
-        {/* Album Info */}
-        <View style={[styles.infoBlock, { marginTop: infoMarginTop, gap: Math.round(3 * scale) }]}>
-          <Text
-            onLayout={handleTitleLayout}
+          {/* Centered Square Artwork */}
+          <View
             style={[
-              styles.title,
-              { color: titleColor, fontSize: titleFontSize, lineHeight: titleLineHeight },
-            ]}
-            numberOfLines={2}>
-            {displayTitle}
-          </Text>
-          <Text
-            style={[
-              styles.artist,
-              { color: artistColor, fontSize: artistFontSize, lineHeight: artistLineHeight },
-            ]}
-            numberOfLines={1}>
-            {displayArtist}
-          </Text>
+              styles.coverShadow,
+              {
+                width: coverSize,
+                height: coverSize,
+                borderRadius: coverRadius,
+                borderColor: coverBorderColor,
+                backgroundColor: album.bgColor ?? '#262629',
+              },
+            ]}>
+            {album.artworkUrl ? (
+              <Image
+                source={{ uri: album.artworkUrl }}
+                style={[styles.coverImage, { borderRadius: coverRadius }]}
+                contentFit="cover"
+                transition={250}
+              />
+            ) : (
+              <View style={styles.placeholder}>
+                {isLoadingCover ? (
+                  <ActivityIndicator color={metaColor} />
+                ) : (
+                  <Text style={[styles.placeholderText, { color: metaColor }]}>
+                    {album.error ?? 'No cover found'}
+                  </Text>
+                )}
+              </View>
+            )}
+          </View>
 
-          <View style={[styles.metaRow, { marginTop: Math.round(3 * scale), gap: metaGap }]}>
-            {displayGenre ? (
-              <>
-                <Text
-                  style={[
-                    styles.metaText,
-                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
-                  ]}>
-                  {displayGenre}
-                </Text>
-                <Text
-                  style={[
-                    styles.metaDot,
-                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
-                  ]}>
-                  ·
-                </Text>
-              </>
-            ) : null}
-
+          {/* Album Info */}
+          <View style={[styles.infoBlock, { marginTop: infoMarginTop, gap: Math.round(3 * scale) }]}>
+            <Text
+              onLayout={handleTitleLayout}
+              style={[
+                styles.title,
+                { color: titleColor, fontSize: titleFontSize, lineHeight: titleLineHeight },
+              ]}
+              numberOfLines={2}>
+              {displayTitle}
+            </Text>
             <Text
               style={[
-                styles.metaText,
-                { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
-              ]}>
-              {displayYear}
+                styles.artist,
+                { color: artistColor, fontSize: artistFontSize, lineHeight: artistLineHeight },
+              ]}
+              numberOfLines={1}>
+              {displayArtist}
             </Text>
 
-            {showLossless ? (
-              <>
-                <Text
-                  style={[
-                    styles.metaDot,
-                    { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
-                  ]}>
-                  ·
-                </Text>
-                <View style={styles.losslessBadge}>
-                  <LosslessIcon size={waveIconSize} color={metaColor} />
+            <View style={[styles.metaRow, { marginTop: Math.round(3 * scale), gap: metaGap }]}>
+              {displayGenre ? (
+                <>
                   <Text
                     style={[
                       styles.metaText,
                       { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
                     ]}>
-                    Lossless
+                    {displayGenre}
                   </Text>
-                </View>
-              </>
-            ) : null}
+                  <Text
+                    style={[
+                      styles.metaDot,
+                      { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    ]}>
+                    ·
+                  </Text>
+                </>
+              ) : null}
+
+              <Text
+                style={[
+                  styles.metaText,
+                  { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
+                ]}>
+                {displayYear}
+              </Text>
+
+              {showLossless ? (
+                <>
+                  <Text
+                    style={[
+                      styles.metaDot,
+                      { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
+                    ]}>
+                    ·
+                  </Text>
+                  <View style={styles.losslessBadge}>
+                    <LosslessIcon size={waveIconSize} color={metaColor} />
+                    <Text
+                      style={[
+                        styles.metaText,
+                        { color: metaColor, fontSize: metaFontSize, lineHeight: metaLineHeight },
+                      ]}>
+                      Lossless
+                    </Text>
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </View>
+
+          {/* Controls Row */}
+          <View
+            style={[
+              styles.controlsRow,
+              { marginTop: controlsMarginTop, gap: controlsGap },
+            ]}>
+            <Pressable
+              onPress={handleOpenAppleMusic}
+              style={({ pressed }) => [
+                styles.iconCircle,
+                {
+                  width: buttonSize,
+                  height: buttonSize,
+                  borderRadius: buttonSize / 2,
+                  backgroundColor: circleBgColor,
+                },
+                pressed && styles.pressed,
+              ]}
+              accessibilityLabel="Shuffle album">
+              <ShuffleIcon size={shuffleIconSize} color={circleIconColor} />
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenAppleMusic}
+              style={({ pressed }) => [
+                styles.playPill,
+                {
+                  height: buttonSize,
+                  minWidth: playPillMinWidth,
+                  paddingHorizontal: playPillPadX,
+                  borderRadius: buttonSize / 2,
+                  backgroundColor: playBgColor,
+                  gap: playGap,
+                },
+                pressed && styles.pressed,
+              ]}
+              accessibilityLabel={`Play ${displayTitle}`}>
+              <PlayIcon size={playIconSize} color={playFgColor} />
+              <Text style={[styles.playText, { color: playFgColor, fontSize: playFontSize }]}>
+                Play
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenAppleMusic}
+              style={({ pressed }) => [
+                styles.iconCircle,
+                {
+                  width: buttonSize,
+                  height: buttonSize,
+                  borderRadius: buttonSize / 2,
+                  backgroundColor: circleBgColor,
+                },
+                pressed && styles.pressed,
+              ]}
+              accessibilityLabel={`Add ${displayTitle}`}>
+              <PlusIcon size={addIconSize} color={circleIconColor} />
+            </Pressable>
           </View>
         </View>
 
-        {/* Controls Row */}
+        {/* Bottom Promo Banner */}
         <View
           style={[
-            styles.controlsRow,
-            { marginTop: controlsMarginTop, gap: controlsGap },
+            styles.promoBanner,
+            {
+              backgroundColor: bannerBgColor,
+              paddingVertical: bannerPadY,
+              paddingHorizontal: padX,
+            },
           ]}>
-          <Pressable
-            onPress={handleOpenAppleMusic}
-            style={({ pressed }) => [
-              styles.iconCircle,
+          <Text
+            style={[
+              styles.promoText,
               {
-                width: buttonSize,
-                height: buttonSize,
-                borderRadius: buttonSize / 2,
-                backgroundColor: circleBgColor,
+                color: bannerSloganColor,
+                fontSize: bannerFontSize,
+                lineHeight: bannerLineHeight,
               },
-              pressed && styles.pressed,
             ]}
-            accessibilityLabel="Shuffle album">
-            <ShuffleIcon size={shuffleIconSize} color={circleIconColor} />
-          </Pressable>
-
-          <Pressable
-            onPress={handleOpenAppleMusic}
-            style={({ pressed }) => [
-              styles.playPill,
-              {
-                height: buttonSize,
-                minWidth: playPillMinWidth,
-                paddingHorizontal: playPillPadX,
-                borderRadius: buttonSize / 2,
-                backgroundColor: playBgColor,
-                gap: playGap,
-              },
-              pressed && styles.pressed,
-            ]}
-            accessibilityLabel={`Play ${displayTitle}`}>
-            <PlayIcon size={playIconSize} color={playFgColor} />
-            <Text style={[styles.playText, { color: playFgColor, fontSize: playFontSize }]}>
-              Play
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handleOpenAppleMusic}
-            style={({ pressed }) => [
-              styles.iconCircle,
-              {
-                width: buttonSize,
-                height: buttonSize,
-                borderRadius: buttonSize / 2,
-                backgroundColor: circleBgColor,
-              },
-              pressed && styles.pressed,
-            ]}
-            accessibilityLabel={`Add ${displayTitle}`}>
-            <PlusIcon size={addIconSize} color={circleIconColor} />
-          </Pressable>
+            numberOfLines={1}>
+            {bannerBrandText ? (
+              <Text style={[styles.promoBrand, { color: bannerBrandColor }]}>
+                {bannerBrandText}
+              </Text>
+            ) : null}
+            {bannerBrandText && bannerSloganText ? ' — ' : ''}
+            {bannerSloganText}
+          </Text>
         </View>
       </View>
 
@@ -400,7 +456,7 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
 
         <Pressable
           onPress={() => {
-            handleSaveAsJpg().catch(() => {});
+            handleSaveAsJpg().catch(() => { });
           }}
           disabled={isLoadingCover || saveState === 'saving'}
           style={({ pressed }) => [
@@ -442,9 +498,26 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#161617',
     borderRadius: 0,
+    overflow: 'hidden',
+  },
+  cardBody: {
+    flex: 1,
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+  },
+  promoBanner: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoText: {
+    fontWeight: '400',
+    textAlign: 'center',
+    letterSpacing: -0.1,
+  },
+  promoBrand: {
+    fontWeight: '600',
   },
   coverShadow: {
     overflow: 'hidden',

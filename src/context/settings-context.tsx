@@ -64,6 +64,24 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
         : DEFAULT_SETTINGS.useArtworkColors,
     webColumns,
     mobileColumns,
+    bannerBrandText:
+      typeof raw.bannerBrandText === 'string'
+        ? raw.bannerBrandText
+        : DEFAULT_SETTINGS.bannerBrandText,
+    bannerSloganText:
+      typeof raw.bannerSloganText === 'string'
+        ? raw.bannerSloganText
+        : DEFAULT_SETTINGS.bannerSloganText,
+    bannerBgColor:
+      typeof raw.bannerBgColor === 'string' ? raw.bannerBgColor : DEFAULT_SETTINGS.bannerBgColor,
+    bannerBrandColor:
+      typeof raw.bannerBrandColor === 'string'
+        ? raw.bannerBrandColor
+        : DEFAULT_SETTINGS.bannerBrandColor,
+    bannerSloganColor:
+      typeof raw.bannerSloganColor === 'string'
+        ? raw.bannerSloganColor
+        : DEFAULT_SETTINGS.bannerSloganColor,
   };
 }
 

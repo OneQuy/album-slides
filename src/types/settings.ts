@@ -9,6 +9,19 @@ export interface AppSettings {
   useArtworkColors: boolean;
   webColumns: number;
   mobileColumns: number;
+  bannerBrandText: string;
+  bannerSloganText: string;
+  bannerBgColor: string;
+  bannerBrandColor: string;
+  bannerSloganColor: string;
+}
+
+export const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+export function resolveHexColor(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim() ?? '';
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  return HEX_COLOR_REGEX.test(withHash) ? withHash : fallback;
 }
 
 export const MIN_ALBUM_COUNT = 1;
@@ -43,7 +56,22 @@ export const DEFAULT_SETTINGS: AppSettings = {
   useArtworkColors: true,
   webColumns: 2,
   mobileColumns: 1,
+  bannerBrandText: 'elebean.com',
+  bannerSloganText: 'an Apple Music stats app',
+  bannerBgColor: '#000000',
+  bannerBrandColor: '#FFD700',
+  bannerSloganColor: '#FFFFFF',
 };
+
+export const BANNER_COLOR_PRESETS = [
+  '#000000',
+  '#FFFFFF',
+  '#FFD700',
+  '#FA2D48',
+  '#FF6B9D',
+  '#30A46C',
+  '#3B82F6',
+] as const;
 
 export const WEB_COLUMNS_PRESETS = [1, 2, 3, 4] as const;
 export const MOBILE_COLUMNS_PRESETS = [1, 2, 3] as const;
