@@ -20,12 +20,15 @@ import {
   ALBUM_COUNT_PRESETS,
   ARTWORK_SIZE_PRESETS,
   BANNER_COLOR_PRESETS,
+  BANNER_FONT_SIZE_PRESETS,
   CARD_RATIO_PRESETS,
   DEFAULT_SETTINGS,
   DEFAULT_TOPIC_PROMPT,
   HEX_COLOR_REGEX,
   MAX_ALBUM_COUNT,
+  MAX_BANNER_FONT_SIZE,
   MIN_ALBUM_COUNT,
+  MIN_BANNER_FONT_SIZE,
   MOBILE_COLUMNS_PRESETS,
   resolveHexColor,
   STOREFRONT_PRESETS,
@@ -56,6 +59,12 @@ export default function SettingsScreen() {
     if (settings.albumCount < MAX_ALBUM_COUNT) {
       updateSettings({ albumCount: settings.albumCount + 1 });
     }
+  };
+
+  const setBannerFontSize = (size: number) => {
+    updateSettings({
+      bannerFontSize: Math.min(MAX_BANNER_FONT_SIZE, Math.max(MIN_BANNER_FONT_SIZE, size)),
+    });
   };
 
   return (
@@ -507,6 +516,10 @@ export default function SettingsScreen() {
                   numberOfLines={1}
                   style={[
                     styles.bannerPreviewText,
+                    {
+                      fontSize: settings.bannerFontSize,
+                      lineHeight: Math.round(settings.bannerFontSize * (4 / 3)),
+                    },
                     { color: resolveHexColor(settings.bannerSloganColor, '#FFFFFF') },
                   ]}>
                   {settings.bannerBrandText.trim() ? (
@@ -545,6 +558,64 @@ export default function SettingsScreen() {
                 autoCorrect={false}
                 style={inputStyle}
               />
+
+              <View style={styles.sectionHeader}>
+                <ThemedText type="small">Font size</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {MIN_BANNER_FONT_SIZE}–{MAX_BANNER_FONT_SIZE} (scales with card size)
+                </ThemedText>
+              </View>
+              <View style={styles.stepperRow}>
+                <Pressable
+                  onPress={() => setBannerFontSize(settings.bannerFontSize - 1)}
+                  disabled={settings.bannerFontSize <= MIN_BANNER_FONT_SIZE}
+                  style={({ pressed }) => [
+                    styles.stepperButton,
+                    { backgroundColor: theme.backgroundSelected },
+                    (pressed || settings.bannerFontSize <= MIN_BANNER_FONT_SIZE) && styles.dimmed,
+                  ]}>
+                  <ThemedText type="default" style={styles.stepperButtonText}>
+                    −
+                  </ThemedText>
+                </Pressable>
+
+                <ThemedText type="subtitle" style={styles.stepperValue}>
+                  {settings.bannerFontSize}
+                </ThemedText>
+
+                <Pressable
+                  onPress={() => setBannerFontSize(settings.bannerFontSize + 1)}
+                  disabled={settings.bannerFontSize >= MAX_BANNER_FONT_SIZE}
+                  style={({ pressed }) => [
+                    styles.stepperButton,
+                    { backgroundColor: theme.backgroundSelected },
+                    (pressed || settings.bannerFontSize >= MAX_BANNER_FONT_SIZE) && styles.dimmed,
+                  ]}>
+                  <ThemedText type="default" style={styles.stepperButtonText}>
+                    +
+                  </ThemedText>
+                </Pressable>
+              </View>
+              <View style={styles.chipsRow}>
+                {BANNER_FONT_SIZE_PRESETS.map((size) => {
+                  const selected = settings.bannerFontSize === size;
+                  return (
+                    <Pressable
+                      key={size}
+                      onPress={() => setBannerFontSize(size)}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: selected ? theme.text : theme.backgroundSelected },
+                      ]}>
+                      <ThemedText
+                        type="small"
+                        style={{ color: selected ? theme.background : theme.text }}>
+                        {size}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
               {(
                 [
@@ -620,6 +691,7 @@ export default function SettingsScreen() {
                     bannerBgColor: DEFAULT_SETTINGS.bannerBgColor,
                     bannerBrandColor: DEFAULT_SETTINGS.bannerBrandColor,
                     bannerSloganColor: DEFAULT_SETTINGS.bannerSloganColor,
+                    bannerFontSize: DEFAULT_SETTINGS.bannerFontSize,
                   })
                 }
                 style={({ pressed }) => pressed && styles.dimmed}>

@@ -22,6 +22,7 @@ export interface AppSettings {
   bannerBgColor: string;
   bannerBrandColor: string;
   bannerSloganColor: string;
+  bannerFontSize: number;
 }
 
 export const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -70,7 +71,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bannerBgColor: '#000000',
   bannerBrandColor: '#FFD700',
   bannerSloganColor: '#FFFFFF',
+  bannerFontSize: 12,
 };
+
+export const MIN_BANNER_FONT_SIZE = 8;
+export const MAX_BANNER_FONT_SIZE = 40;
+export const BANNER_FONT_SIZE_PRESETS = [10, 12, 14, 16, 20, 24] as const;
 
 export const BANNER_COLOR_PRESETS = [
   '#000000',

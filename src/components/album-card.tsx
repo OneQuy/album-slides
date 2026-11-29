@@ -181,9 +181,10 @@ export const AlbumCard = forwardRef<AlbumCardHandle, AlbumCardProps>(function Al
   const cardWidth = cardSize?.width ?? 360;
   const cardHeight = cardSize?.height ?? cardWidth / aspectRatio;
   const bannerScale = Math.max(0.38, cardWidth / 360);
-  const bannerFontSize = Math.max(9, Math.round(12 * bannerScale));
-  const bannerLineHeight = Math.max(12, Math.round(16 * bannerScale));
-  const bannerPadY = Math.max(4, Math.round(6 * bannerScale));
+  const bannerBaseFontSize = settings.bannerFontSize || DEFAULT_SETTINGS.bannerFontSize;
+  const bannerFontSize = Math.max(7, Math.round(bannerBaseFontSize * bannerScale));
+  const bannerLineHeight = Math.round(bannerFontSize * (4 / 3));
+  const bannerPadY = Math.max(4, Math.round(bannerFontSize * 0.5));
   const bannerHeight = bannerLineHeight + bannerPadY * 2;
 
   const bodyHeight = Math.max(120, cardHeight - bannerHeight);

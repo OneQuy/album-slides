@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import {
   DEFAULT_SETTINGS,
   MAX_ALBUM_COUNT,
+  MAX_BANNER_FONT_SIZE,
   MIN_ALBUM_COUNT,
+  MIN_BANNER_FONT_SIZE,
   type AppSettings,
 } from '@/types/settings';
 
@@ -39,6 +41,10 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
   const mobileColumns = Number.isFinite(raw.mobileColumns)
     ? Math.min(3, Math.max(1, Math.round(raw.mobileColumns!)))
     : DEFAULT_SETTINGS.mobileColumns;
+
+  const bannerFontSize = Number.isFinite(raw.bannerFontSize)
+    ? Math.min(MAX_BANNER_FONT_SIZE, Math.max(MIN_BANNER_FONT_SIZE, Math.round(raw.bannerFontSize!)))
+    : DEFAULT_SETTINGS.bannerFontSize;
 
   return {
     openRouterModel:
@@ -92,6 +98,7 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
       typeof raw.bannerSloganColor === 'string'
         ? raw.bannerSloganColor
         : DEFAULT_SETTINGS.bannerSloganColor,
+    bannerFontSize,
   };
 }
 
