@@ -1,5 +1,13 @@
+export const DEFAULT_MODEL_PRESETS: string[] = [
+  'openai/gpt-4o-mini',
+  'openai/gpt-4.1-mini',
+  'anthropic/claude-3.5-haiku',
+  'google/gemini-2.5-flash',
+];
+
 export interface AppSettings {
   openRouterModel: string;
+  modelPresets: string[];
   albumCount: number;
   topicPrompt: string;
   temperature: number;
@@ -33,13 +41,13 @@ export const DEFAULT_OPENROUTER_MODEL =
 export const DEFAULT_APPLE_MUSIC_STOREFRONT =
   process.env.EXPO_PUBLIC_APPLE_MUSIC_STOREFRONT?.trim() || 'us';
 
-export const DEFAULT_TOPIC_PROMPT = `You are a excellent music curator creating viral TikTok photo carousel slides about albums.
+export const DEFAULT_TOPIC_PROMPT = `You are an excellent music curator creating viral TikTok photo carousel slides about awesome albums.
 Return ONLY valid JSON matching the exact schema requested.
 Rules:
 - Pick a specific random vibe, mood, aesthetic, era, or listening scenario.
 - Choose {{albumCount}} real, well-known or critically acclaimed studio albums that are available on Apple Music and fit the topic closely.
 - Vary genres and eras naturally across albums (soul, indie, hip-hop, jazz, R&B, rock, folk, funk, electronic, pop, etc.) and use a different artist for each album whenever possible.
-- "title": short catchy TikTok title starting with "Albums for...", max 7 words.
+- "title": short catchy TikTok title starting with "Albums for...", exept the first char lowercase the rest, max 7 words.
 - "shortDescription": starts with "Here are {{albumCount}} albums that...", min 10 words,max 20 words.
 - "longDescription": starts with "Here are {{albumCount}} albums that...", 2-3 vivid sentences describing the topic, why these records fit and which scenario/action those albums fit into.
 - "hashtags": a single string of space-separated lowercase hashtags for the artists of those albums (no spaces inside each hashtag, e.g. "#frankocean #tameimpala #chromatics").
@@ -47,6 +55,7 @@ Rules:
 
 export const DEFAULT_SETTINGS: AppSettings = {
   openRouterModel: DEFAULT_OPENROUTER_MODEL,
+  modelPresets: DEFAULT_MODEL_PRESETS,
   albumCount: 5,
   topicPrompt: DEFAULT_TOPIC_PROMPT,
   temperature: 1,
@@ -96,13 +105,6 @@ export function parseCardAspectRatio(value: string): number {
 
   return 4 / 5;
 }
-
-export const MODEL_PRESETS = [
-  'openai/gpt-4o-mini',
-  'openai/gpt-4.1-mini',
-  'anthropic/claude-3.5-haiku',
-  'google/gemini-2.5-flash',
-] as const;
 
 export const ALBUM_COUNT_PRESETS = [3, 5, 7, 10] as const;
 

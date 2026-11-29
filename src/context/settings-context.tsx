@@ -45,6 +45,16 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
       typeof raw.openRouterModel === 'string'
         ? raw.openRouterModel
         : DEFAULT_SETTINGS.openRouterModel,
+    modelPresets: Array.isArray(raw.modelPresets)
+      ? Array.from(
+          new Set(
+            raw.modelPresets
+              .filter((item): item is string => typeof item === 'string')
+              .map((item) => item.trim())
+              .filter(Boolean)
+          )
+        )
+      : DEFAULT_SETTINGS.modelPresets,
     albumCount,
     topicPrompt:
       typeof raw.topicPrompt === 'string' ? raw.topicPrompt : DEFAULT_SETTINGS.topicPrompt,

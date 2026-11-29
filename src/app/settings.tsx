@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -26,7 +27,6 @@ import {
   MAX_ALBUM_COUNT,
   MIN_ALBUM_COUNT,
   MOBILE_COLUMNS_PRESETS,
-  MODEL_PRESETS,
   resolveHexColor,
   STOREFRONT_PRESETS,
   TEMPERATURE_PRESETS,
@@ -157,27 +157,55 @@ export default function SettingsScreen() {
                 style={inputStyle}
               />
               <View style={styles.chipsRow}>
-                {MODEL_PRESETS.map((model) => {
+                {settings.modelPresets.map((model) => {
                   const selected = settings.openRouterModel.trim() === model;
+                  const textColor = selected ? theme.background : theme.text;
                   return (
-                    <Pressable
+                    <View
                       key={model}
-                      onPress={() => updateSettings({ openRouterModel: model })}
                       style={[
                         styles.chip,
+                        styles.modelChip,
                         {
                           backgroundColor: selected ? theme.text : theme.backgroundSelected,
                         },
                       ]}>
-                      <ThemedText
-                        type="code"
-                        style={{ color: selected ? theme.background : theme.text }}>
-                        {model}
-                      </ThemedText>
-                    </Pressable>
+                      <Pressable
+                        onPress={() => updateSettings({ openRouterModel: model })}
+                        style={styles.modelChipLabel}>
+                        <ThemedText type="code" style={{ color: textColor }}>
+                          {model}
+                        </ThemedText>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          updateSettings({
+                            modelPresets: settings.modelPresets.filter((item) => item !== model),
+                          })
+                        }
+                        hitSlop={8}
+                        accessibilityLabel={`Remove model ${model}`}
+                        style={({ pressed }) => [styles.modelChipRemove, pressed && styles.dimmed]}>
+                        <Ionicons name="close" size={14} color={textColor} />
+                      </Pressable>
+                    </View>
                   );
                 })}
               </View>
+              {settings.openRouterModel.trim() &&
+              !settings.modelPresets.includes(settings.openRouterModel.trim()) ? (
+                <Pressable
+                  onPress={() =>
+                    updateSettings({
+                      modelPresets: [...settings.modelPresets, settings.openRouterModel.trim()],
+                    })
+                  }
+                  style={({ pressed }) => pressed && styles.dimmed}>
+                  <ThemedText type="linkPrimary">
+                    + Add &quot;{settings.openRouterModel.trim()}&quot; to list
+                  </ThemedText>
+                </Pressable>
+              ) : null}
             </View>
 
             {/* Temperature */}
@@ -692,6 +720,19 @@ const styles = StyleSheet.create({
   promptInput: {
     minHeight: 180,
     lineHeight: 20,
+  },
+  modelChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingRight: Spacing.two,
+  },
+  modelChipLabel: {
+    paddingVertical: 2,
+  },
+  modelChipRemove: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bannerPreview: {
     paddingVertical: 8,
