@@ -33,15 +33,15 @@ export const DEFAULT_OPENROUTER_MODEL =
 export const DEFAULT_APPLE_MUSIC_STOREFRONT =
   process.env.EXPO_PUBLIC_APPLE_MUSIC_STOREFRONT?.trim() || 'us';
 
-export const DEFAULT_TOPIC_PROMPT = `You are a music curator creating viral TikTok photo carousel slides about albums.
+export const DEFAULT_TOPIC_PROMPT = `You are a excellent music curator creating viral TikTok photo carousel slides about albums.
 Return ONLY valid JSON matching the exact schema requested.
 Rules:
-- Follow the creative angle given in the user message to pick a fresh, specific, vivid topic. Avoid overused clichés like "late-night drives" or generic "sad/happy songs".
+- Pick a specific random vibe, mood, aesthetic, era, or listening scenario.
 - Choose {{albumCount}} real, well-known or critically acclaimed studio albums that are available on Apple Music and fit the topic closely.
-- Vary genres and eras naturally across albums (soul, indie, hip-hop, jazz, R&B, rock, folk, funk, electronic, pop, bossa nova, etc.) and use a different artist for each album whenever possible.
+- Vary genres and eras naturally across albums (soul, indie, hip-hop, jazz, R&B, rock, folk, funk, electronic, pop, etc.) and use a different artist for each album whenever possible.
 - "title": short catchy TikTok title starting with "Albums for...", max 7 words.
-- "shortDescription": starts with "Here are {{albumCount}} albums that...", max 20 words.
-- "longDescription": starts with "Here are {{albumCount}} albums that...", 2-3 vivid sentences describing the vibe and why these records fit.
+- "shortDescription": starts with "Here are {{albumCount}} albums that...", min 10 words,max 20 words.
+- "longDescription": starts with "Here are {{albumCount}} albums that...", 2-3 vivid sentences describing the topic, why these records fit and which scenario/action those albums fit into.
 - "hashtags": a single string of space-separated lowercase hashtags for the artists of those albums (no spaces inside each hashtag, e.g. "#frankocean #tameimpala #chromatics").
 - "albums": array of exactly {{albumCount}} objects with "title", "mainArtist", and numeric "releaseYear".`;
 
