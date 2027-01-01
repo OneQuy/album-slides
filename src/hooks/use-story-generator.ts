@@ -7,7 +7,7 @@ import type { MusicEntityType, StoryCardResult } from '@/types/story';
 
 export type StoryStatus = 'idle' | 'generating_ai' | 'fetching_artwork' | 'success' | 'error';
 
-export type StoryAction = 'fact' | 'story' | 'random' | 'custom';
+export type StoryAction = 'fact' | 'story' | 'meaning' | 'random' | 'custom';
 
 function normalizeKeyPart(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -49,7 +49,7 @@ export function useStoryGenerator() {
       entityType: MusicEntityType;
       title: string;
       artist: string;
-      kind: 'fact' | 'story';
+      kind: 'fact' | 'story' | 'meaning';
     }) => {
       const trimmedTitle = title.trim();
       const trimmedArtist = artist.trim();

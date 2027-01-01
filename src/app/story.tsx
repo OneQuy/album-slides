@@ -137,7 +137,9 @@ export default function StoryScreen() {
         ? 'Picking a random song or album...'
         : activeAction === 'fact'
           ? `Asking AI for a ${entityType} fact...`
-          : `Asking AI for a ${entityType} story...`
+          : activeAction === 'meaning'
+            ? `Asking AI for the meaning of this ${entityType}...`
+            : `Asking AI for a ${entityType} story...`
       : status === 'fetching_artwork'
         ? 'Fetching Apple Music artwork...'
         : null;
@@ -378,6 +380,31 @@ export default function StoryScreen() {
                 </Pressable>
 
                 <Pressable
+                  onPress={() =>
+                    generateForEntity({
+                      entityType,
+                      title: entityName,
+                      artist: artistName,
+                      kind: 'meaning',
+                    })
+                  }
+                  disabled={isLoading}
+                  style={({ pressed }) => [
+                    styles.actionButton,
+                    { backgroundColor: theme.text },
+                    (pressed || isLoading) && styles.dimmed,
+                  ]}>
+                  {isLoading && activeAction === 'meaning' ? (
+                    <ActivityIndicator size="small" color={theme.background} />
+                  ) : (
+                    <Ionicons name="sparkles-outline" size={17} color={theme.background} />
+                  )}
+                  <ThemedText type="smallBold" style={{ color: theme.background }}>
+                    Meaning
+                  </ThemedText>
+                </Pressable>
+
+                <Pressable
                   onPress={generateRandom}
                   disabled={isLoading}
                   style={({ pressed }) => [
@@ -478,8 +505,8 @@ export default function StoryScreen() {
             ) : (
               <View style={[styles.emptyState, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText type="default" themeColor="textSecondary" style={styles.emptyStateText}>
-                  Enter a {entityType} and tap Fact or Story, paste custom text, or tap Random for a
-                  surprise music card.
+                  Enter a {entityType} and tap Fact, Story, or Meaning, paste custom text, or tap
+                  Random for a surprise music card.
                 </ThemedText>
               </View>
             )}
@@ -597,15 +624,18 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   actionButton: {
     flex: 1,
+    minWidth: 96,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.three,
     minHeight: 48,
   },

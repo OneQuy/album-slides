@@ -108,7 +108,13 @@ export function StoryCard({
     ? `${typeLabel} · ${entity.appleMusicReleaseYear}`
     : typeLabel;
   const kindLabel =
-    contentKind === 'fact' ? 'Fact' : contentKind === 'story' ? 'Story' : 'Custom';
+    contentKind === 'fact'
+      ? 'Fact'
+      : contentKind === 'story'
+        ? 'Story'
+        : contentKind === 'meaning'
+          ? 'Meaning'
+          : 'Custom';
 
   const hasArtworkPalette = useArtworkColors && Boolean(entity.bgColor);
   const lightBg = hasArtworkPalette && isLightHexColor(entity.bgColor);

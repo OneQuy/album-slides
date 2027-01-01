@@ -262,7 +262,7 @@ export interface GenerateEntityStoryOptions {
   entityType: MusicEntityType;
   title: string;
   artist?: string;
-  kind: 'fact' | 'story';
+  kind: 'fact' | 'story' | 'meaning';
   model?: string;
   temperature?: number;
   excludeSnippets?: string[];
@@ -447,7 +447,15 @@ Rules:
 - Target 35 to 65 words (2 to 4 crisp sentences).
 - Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
 - Return the canonical "title" and primary "artist" names suitable for Apple Music search.`
-      : `You are a music storyteller writing captivating social-media cards.
+      : kind === 'meaning'
+        ? `You are a music critic and lyric analyst writing insightful, shareable social-media cards.
+Return ONLY valid JSON matching the requested schema.
+Rules:
+- Explain the deeper meaning, core themes, symbolism, or message of the specified ${entityType}.
+- Target 50 to 90 words (3 to 5 vivid sentences).
+- Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
+- Return the canonical "title" and primary "artist" names suitable for Apple Music search.`
+        : `You are a music storyteller writing captivating social-media cards.
 Return ONLY valid JSON matching the requested schema.
 Rules:
 - Tell a compelling, true behind-the-scenes story about the creation, recording, inspiration, or cultural impact of the specified ${entityType}.
@@ -468,7 +476,10 @@ Rules:
     ? `${entityType} "${trimmedTitle}" by "${trimmedArtist}"`
     : `${entityType} "${trimmedTitle}"`;
 
-  const userMessage = `Write a ${kind} about the ${targetDescription}.${exclusionNote} Return only the JSON object.`;
+  const userMessage =
+    kind === 'meaning'
+      ? `Explain the meaning behind the ${targetDescription}.${exclusionNote} Return only the JSON object.`
+      : `Write a ${kind} about the ${targetDescription}.${exclusionNote} Return only the JSON object.`;
 
   const { parsed, costUsd } = await callOpenRouterJson(
     {

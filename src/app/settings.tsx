@@ -37,6 +37,7 @@ import {
   TEMPERATURE_PRESETS,
   WEB_COLUMNS_PRESETS,
 } from '@/types/settings';
+import { version as appVersion } from '../../package.json';
 
 export default function SettingsScreen() {
   const theme = useTheme();
@@ -83,7 +84,14 @@ export default function SettingsScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
-              <ThemedText type="subtitle">Settings</ThemedText>
+              <View style={styles.headerTitleRow}>
+                <ThemedText type="subtitle">Settings</ThemedText>
+                <View style={[styles.versionBadge, { backgroundColor: theme.backgroundElement }]}>
+                  <ThemedText type="code" themeColor="textSecondary">
+                    v{appVersion}
+                  </ThemedText>
+                </View>
+              </View>
               <ThemedText type="small" themeColor="textSecondary">
                 Configure AI generation and Apple Music options. Changes save automatically.
               </ThemedText>
@@ -803,6 +811,17 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.one,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  versionBadge: {
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
+    borderRadius: Spacing.two,
   },
   section: {
     borderRadius: Spacing.three,

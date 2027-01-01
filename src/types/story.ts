@@ -1,6 +1,6 @@
 export type MusicEntityType = 'song' | 'album';
 
-export type StoryContentKind = 'fact' | 'story' | 'custom';
+export type StoryContentKind = 'fact' | 'story' | 'meaning' | 'custom';
 
 export interface MusicEntityQuery {
   type: MusicEntityType;
