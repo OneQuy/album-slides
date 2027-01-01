@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,12 +26,16 @@ import {
   BANNER_FONT_SIZE_PRESETS,
   CARD_RATIO_PRESETS,
   DEFAULT_SETTINGS,
+  DEFAULT_STORY_WORD_COUNT,
+  DEFAULT_STORY_WORD_COUNT_PRESETS,
   DEFAULT_TOPIC_PROMPT,
   HEX_COLOR_REGEX,
   MAX_ALBUM_COUNT,
   MAX_BANNER_FONT_SIZE,
+  MAX_STORY_WORD_COUNT,
   MIN_ALBUM_COUNT,
   MIN_BANNER_FONT_SIZE,
+  MIN_STORY_WORD_COUNT,
   MOBILE_COLUMNS_PRESETS,
   resolveHexColor,
   STOREFRONT_PRESETS,
@@ -46,6 +51,7 @@ export default function SettingsScreen() {
   const { settings, updateSettings, resetSettings } = useSettings();
   const sync = useJsonBinSync();
   const isSyncing = sync.status !== 'idle';
+  const [newWordCountInput, setNewWordCountInput] = useState('');
 
   const inputStyle = [
     styles.input,
@@ -72,6 +78,21 @@ export default function SettingsScreen() {
     updateSettings({
       bannerFontSize: Math.min(MAX_BANNER_FONT_SIZE, Math.max(MIN_BANNER_FONT_SIZE, size)),
     });
+  };
+
+  const handleAddWordCountPreset = () => {
+    const parsed = Number.parseInt(newWordCountInput.trim(), 10);
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < MIN_STORY_WORD_COUNT ||
+      parsed > MAX_STORY_WORD_COUNT
+    ) {
+      return;
+    }
+    updateSettings({
+      storyWordCountPresets: [...settings.storyWordCountPresets, parsed],
+    });
+    setNewWordCountInput('');
   };
 
   return (
@@ -293,6 +314,94 @@ export default function SettingsScreen() {
                 placeholderTextColor={theme.textSecondary}
                 style={[inputStyle, styles.promptInput]}
               />
+            </View>
+
+            {/* Story Word Counts */}
+            <View style={[styles.section, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.sectionHeader}>
+                <ThemedText type="smallBold">Story Word Counts</ThemedText>
+                <Pressable
+                  onPress={() =>
+                    updateSettings({
+                      storyWordCountPresets: DEFAULT_STORY_WORD_COUNT_PRESETS,
+                      storyWordCount: DEFAULT_STORY_WORD_COUNT,
+                    })
+                  }
+                  style={({ pressed }) => pressed && styles.dimmed}>
+                  <ThemedText type="linkPrimary">Reset</ThemedText>
+                </Pressable>
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                Word count toggle options on the Story screen (Fact, Story, Meaning, Random). Tap a
+                preset to select the default.
+              </ThemedText>
+              <View style={styles.chipsRow}>
+                {settings.storyWordCountPresets.map((count) => {
+                  const selected = settings.storyWordCount === count;
+                  const textColor = selected ? theme.background : theme.text;
+                  return (
+                    <View
+                      key={`wc-${count}`}
+                      style={[
+                        styles.chip,
+                        styles.modelChip,
+                        {
+                          backgroundColor: selected ? theme.text : theme.backgroundSelected,
+                        },
+                      ]}>
+                      <Pressable
+                        onPress={() => updateSettings({ storyWordCount: count })}
+                        style={styles.modelChipLabel}>
+                        <ThemedText type="small" style={{ color: textColor }}>
+                          {count}
+                        </ThemedText>
+                      </Pressable>
+                      {settings.storyWordCountPresets.length > 1 ? (
+                        <Pressable
+                          onPress={() => {
+                            const remaining = settings.storyWordCountPresets.filter(
+                              (item) => item !== count
+                            );
+                            updateSettings({
+                              storyWordCountPresets: remaining,
+                              storyWordCount:
+                                settings.storyWordCount === count
+                                  ? (remaining[0] ?? DEFAULT_STORY_WORD_COUNT)
+                                  : settings.storyWordCount,
+                            });
+                          }}
+                          hitSlop={8}
+                          accessibilityLabel={`Remove word count ${count}`}
+                          style={({ pressed }) => [styles.modelChipRemove, pressed && styles.dimmed]}>
+                          <Ionicons name="close" size={14} color={textColor} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+              <View style={styles.addPresetRow}>
+                <TextInput
+                  value={newWordCountInput}
+                  onChangeText={setNewWordCountInput}
+                  onSubmitEditing={handleAddWordCountPreset}
+                  keyboardType="number-pad"
+                  placeholder={`Add count (${MIN_STORY_WORD_COUNT}–${MAX_STORY_WORD_COUNT})`}
+                  placeholderTextColor={theme.textSecondary}
+                  style={[inputStyle, styles.addPresetInput]}
+                />
+                <Pressable
+                  onPress={handleAddWordCountPreset}
+                  style={({ pressed }) => [
+                    styles.addPresetButton,
+                    { backgroundColor: theme.text },
+                    pressed && styles.dimmed,
+                  ]}>
+                  <ThemedText type="smallBold" style={{ color: theme.background }}>
+                    Add
+                  </ThemedText>
+                </Pressable>
+              </View>
             </View>
 
             {/* Apple Music Storefront & Artwork */}
@@ -896,6 +1005,22 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   modelChipRemove: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addPresetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  addPresetInput: {
+    flex: 1,
+    minWidth: 0,
+  },
+  addPresetButton: {
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two + 2,
+    borderRadius: Spacing.two,
     alignItems: 'center',
     justifyContent: 'center',
   },

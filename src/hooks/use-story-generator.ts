@@ -45,14 +45,17 @@ export function useStoryGenerator() {
       title,
       artist,
       kind,
+      wordCount,
     }: {
       entityType: MusicEntityType;
       title: string;
       artist: string;
       kind: 'fact' | 'story' | 'meaning';
+      wordCount?: number;
     }) => {
       const trimmedTitle = title.trim();
       const trimmedArtist = artist.trim();
+      const resolvedWordCount = wordCount ?? settings.storyWordCount;
       if (!trimmedTitle) {
         setError(`Please enter a ${entityType === 'song' ? 'song' : 'album'} name first.`);
         setStatus('error');
@@ -80,6 +83,7 @@ export function useStoryGenerator() {
                 title: trimmedTitle,
                 artist: trimmedArtist,
                 kind,
+                wordCount: resolvedWordCount,
                 model: settings.openRouterModel,
                 temperature: settings.temperature,
                 excludeSnippets,
@@ -120,6 +124,7 @@ export function useStoryGenerator() {
             entityType,
             title: trimmedTitle,
             kind,
+            wordCount: resolvedWordCount,
             model: settings.openRouterModel,
             temperature: settings.temperature,
             excludeSnippets,
@@ -181,24 +186,28 @@ export function useStoryGenerator() {
     [recordSnippet, settings]
   );
 
-  const generateRandom = useCallback(async () => {
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
+  const generateRandom = useCallback(
+    async (wordCount?: number) => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-    setError(null);
-    setActiveAction('random');
-    setStatus('generating_ai');
+      setError(null);
+      setActiveAction('random');
+      setStatus('generating_ai');
 
-    try {
-      const randomRes = await generateRandomStory(
-        {
-          model: settings.openRouterModel,
-          temperature: settings.temperature,
-          excludeEntities: recentRandomEntitiesRef.current,
-        },
-        controller.signal
-      );
+      const resolvedWordCount = wordCount ?? settings.storyWordCount;
+
+      try {
+        const randomRes = await generateRandomStory(
+          {
+            wordCount: resolvedWordCount,
+            model: settings.openRouterModel,
+            temperature: settings.temperature,
+            excludeEntities: recentRandomEntitiesRef.current,
+          },
+          controller.signal
+        );
 
       if (controller.signal.aborted) return;
 

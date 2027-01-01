@@ -1,6 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -18,10 +26,17 @@ import { DEFAULT_SETTINGS, parseCardAspectRatio, resolveHexColor } from '@/types
 import type { StoryCardResult, StoryContentKind } from '@/types/story';
 import { saveViewAsJpg } from '@/utils/save-card-image';
 
+export interface StoryCardHandle {
+  saveAsJpg: () => Promise<void>;
+}
+
 interface StoryCardProps {
   result: StoryCardResult;
   isLoadingArtwork: boolean;
   useArtworkColors?: boolean;
+  contentOverride?: string;
+  slideIndex?: number;
+  totalSlides?: number;
 }
 
 function isLightHexColor(hex?: string): boolean {
@@ -36,7 +51,13 @@ function isLightHexColor(hex?: string): boolean {
   return luminance > 0.6;
 }
 
-function buildStoryFilename(kind: StoryContentKind, title: string, artist: string): string {
+function buildStoryFilename(
+  kind: StoryContentKind,
+  title: string,
+  artist: string,
+  slideIndex = 0,
+  totalSlides = 1
+): string {
   const slug = `${title}-${artist}`
     .toLowerCase()
     .normalize('NFD')
@@ -44,6 +65,11 @@ function buildStoryFilename(kind: StoryContentKind, title: string, artist: strin
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 56);
+
+  if (totalSlides >= 2) {
+    const prefix = String(slideIndex + 1).padStart(2, '0');
+    return `${prefix}-${kind}-${slug || 'story'}.jpg`;
+  }
 
   return `${kind}-${slug || 'story'}.jpg`;
 }
@@ -73,11 +99,17 @@ function computeBodyFontSize(
   return { fontSize, lineHeight };
 }
 
-export function StoryCard({
-  result,
-  isLoadingArtwork,
-  useArtworkColors = false,
-}: StoryCardProps) {
+export const StoryCard = forwardRef<StoryCardHandle, StoryCardProps>(function StoryCard(
+  {
+    result,
+    isLoadingArtwork,
+    useArtworkColors = false,
+    contentOverride,
+    slideIndex = 0,
+    totalSlides = 1,
+  },
+  ref
+) {
   const theme = useTheme();
   const { settings } = useSettings();
   const cardRef = useRef<ComponentRef<typeof View> | null>(null);
@@ -86,7 +118,9 @@ export function StoryCard({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null);
 
-  const { entity, content, contentKind } = result;
+  const { entity, contentKind } = result;
+  const content = contentOverride ?? result.content;
+  const showPageIndicator = totalSlides >= 2;
   const aspectRatio = parseCardAspectRatio(settings.cardAspectRatio);
 
   const bannerBrandText = settings.bannerBrandText.trim();
@@ -133,6 +167,11 @@ export function StoryCard({
       ? 'rgba(0, 0, 0, 0.12)'
       : 'rgba(255, 255, 255, 0.14)'
     : 'rgba(255, 255, 255, 0.12)';
+  const indicatorBgColor = hasArtworkPalette
+    ? lightBg
+      ? 'rgba(0, 0, 0, 0.08)'
+      : 'rgba(255, 255, 255, 0.12)'
+    : 'rgba(255, 255, 255, 0.1)';
   const coverBorderColor = dividerColor;
 
   useEffect(() => {
@@ -161,7 +200,13 @@ export function StoryCard({
     setSaveError(null);
 
     try {
-      const filename = buildStoryFilename(contentKind, displayTitle, displayArtist);
+      const filename = buildStoryFilename(
+        contentKind,
+        displayTitle,
+        displayArtist,
+        slideIndex,
+        totalSlides
+      );
       await saveViewAsJpg(cardRef, filename, cardBgColor);
       setSaveState('saved');
 
@@ -175,8 +220,17 @@ export function StoryCard({
       const message = err instanceof Error ? err.message : 'Failed to save image.';
       setSaveError(message);
       setSaveState('error');
+      throw err;
     }
-  }, [cardBgColor, contentKind, displayArtist, displayTitle, saveState]);
+  }, [cardBgColor, contentKind, displayArtist, displayTitle, saveState, slideIndex, totalSlides]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      saveAsJpg: handleSaveAsJpg,
+    }),
+    [handleSaveAsJpg]
+  );
 
   const handleOpenAppleMusic = () => {
     if (entity.appleMusicUrl) {
@@ -210,8 +264,17 @@ export function StoryCard({
   const metaFontSize = Math.max(10, Math.round(12 * scale));
   const metaLineHeight = Math.max(13, Math.round(16 * scale));
 
+  const indicatorPadY = Math.max(2, Math.round(4 * scale));
+  const indicatorMarginTop = Math.round(10 * scale);
+  const indicatorReservedHeight = showPageIndicator
+    ? metaLineHeight + indicatorPadY * 2 + indicatorMarginTop
+    : 0;
+
   const contentWidth = Math.max(100, cardWidth - padX * 2);
-  const contentHeight = Math.max(80, bodyHeight - padY * 2 - coverSize - dividerMargin * 2 - 2);
+  const contentHeight = Math.max(
+    80,
+    bodyHeight - padY * 2 - coverSize - dividerMargin * 2 - 2 - indicatorReservedHeight
+  );
   const { fontSize: bodyFontSize, lineHeight: bodyLineHeight } = computeBodyFontSize(
     content,
     contentWidth,
@@ -334,6 +397,34 @@ export function StoryCard({
               {content}
             </Text>
           </View>
+
+          {/* In-Card Page Indicator (multi-slide only) */}
+          {showPageIndicator ? (
+            <View style={[styles.pageIndicatorRow, { marginTop: indicatorMarginTop }]}>
+              <View
+                style={[
+                  styles.pageIndicatorPill,
+                  {
+                    backgroundColor: indicatorBgColor,
+                    paddingHorizontal: Math.max(8, Math.round(10 * scale)),
+                    paddingVertical: indicatorPadY,
+                    borderRadius: Math.max(8, Math.round(12 * scale)),
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.pageIndicatorText,
+                    {
+                      color: artistColor,
+                      fontSize: metaFontSize,
+                      lineHeight: metaLineHeight,
+                    },
+                  ]}>
+                  {slideIndex + 1}/{totalSlides}
+                </Text>
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {/* Bottom Promo Banner */}
@@ -370,7 +461,9 @@ export function StoryCard({
       {/* Action Bar (excluded from screenshot) */}
       <View style={styles.footerRow}>
         <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
-          {kindLabel} · {settings.cardAspectRatio}
+          {showPageIndicator
+            ? `${kindLabel} · ${slideIndex + 1}/${totalSlides} · ${settings.cardAspectRatio}`
+            : `${kindLabel} · ${settings.cardAspectRatio}`}
         </Text>
 
         <Pressable
@@ -407,7 +500,7 @@ export function StoryCard({
       {saveError ? <Text style={styles.saveErrorText}>{saveError}</Text> : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrapper: {
@@ -477,6 +570,20 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     letterSpacing: -0.15,
     textAlign: 'left',
+  },
+  pageIndicatorRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  pageIndicatorPill: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageIndicatorText: {
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.3,
   },
   promoBanner: {
     width: '100%',

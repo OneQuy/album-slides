@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { StoryCard } from '@/components/story-card';
+import { StoryCard, type StoryCardHandle } from '@/components/story-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constants/theme';
@@ -22,8 +22,11 @@ import { useStoryGenerator } from '@/hooks/use-story-generator';
 import { useTheme } from '@/hooks/use-theme';
 import type { MusicEntityType } from '@/types/story';
 import { isSingleCharEdit, parseArtistAndTitle } from '@/utils/parse-entity-input';
+import { splitTextIntoSlides } from '@/utils/split-story-slides';
 
 type PasteTarget = 'entity' | 'artist' | 'custom';
+
+const SLIDE_COUNT_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 function formatUsdCost(cost: number): string {
   if (cost === 0) return '$0.00';
@@ -34,7 +37,7 @@ function formatUsdCost(cost: number): string {
 
 export default function StoryScreen() {
   const theme = useTheme();
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const {
     status,
     activeAction,
@@ -54,7 +57,11 @@ export default function StoryScreen() {
   const [pastedField, setPastedField] = useState<PasteTarget | null>(null);
   const [clipboardHint, setClipboardHint] = useState<string | null>(null);
   const [copiedResult, setCopiedResult] = useState(false);
+  const [slideCount, setSlideCount] = useState<number>(1);
+  const [isSavingAll, setIsSavingAll] = useState(false);
+  const [saveAllStatus, setSaveAllStatus] = useState<string | null>(null);
 
+  const cardRefs = useRef<(StoryCardHandle | null)[]>([]);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -155,6 +162,48 @@ export default function StoryScreen() {
     setCustomText(result.content);
     clearError();
   }, [clearError, result]);
+
+  const slides = result ? splitTextIntoSlides(result.content, slideCount) : [];
+
+  const selectedWordCount = settings.storyWordCountPresets.includes(settings.storyWordCount)
+    ? settings.storyWordCount
+    : (settings.storyWordCountPresets[0] ?? settings.storyWordCount);
+
+  const handleSaveAll = useCallback(async () => {
+    if (!result || isSavingAll || status !== 'success' || slides.length < 2) return;
+
+    setIsSavingAll(true);
+    setSaveAllStatus(null);
+
+    let savedCount = 0;
+    try {
+      for (let i = 0; i < slides.length; i += 1) {
+        const handle = cardRefs.current[i];
+        if (!handle) continue;
+        setSaveAllStatus(`Saving ${i + 1}/${slides.length}...`);
+        await handle.saveAsJpg();
+        savedCount += 1;
+      }
+      setSaveAllStatus(`Saved ${savedCount} JPG ${savedCount === 1 ? 'image' : 'images'}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to save all slides.';
+      setSaveAllStatus(message);
+    } finally {
+      setIsSavingAll(false);
+    }
+  }, [isSavingAll, result, slides.length, status]);
+
+  const columns =
+    slides.length > 1
+      ? Math.min(slides.length, Platform.OS === 'web' ? settings.webColumns : settings.mobileColumns)
+      : 1;
+
+  const slideRows =
+    slides.length > 1
+      ? Array.from({ length: Math.ceil(slides.length / columns) }, (_, rowIndex) =>
+          slides.slice(rowIndex * columns, rowIndex * columns + columns)
+        )
+      : [];
 
   const inputStyle = [
     styles.input,
@@ -338,6 +387,7 @@ export default function StoryScreen() {
                 {customText.trim().length > 0 ? (
                   <Pressable
                     onPress={() => {
+                      setSaveAllStatus(null);
                       const { title, artist } = resolveEntityInputs();
                       applyCustomText({
                         entityType,
@@ -368,16 +418,51 @@ export default function StoryScreen() {
                 </ThemedText>
               ) : null}
 
+              {/* Word Count Toggle */}
+              <View style={styles.fieldGroup}>
+                <View style={styles.labelRow}>
+                  <ThemedText type="smallBold">Word Count</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {selectedWordCount} words
+                  </ThemedText>
+                </View>
+                <View style={styles.wordCountRow}>
+                  {settings.storyWordCountPresets.map((count) => {
+                    const selected = selectedWordCount === count;
+                    return (
+                      <Pressable
+                        key={`wc-${count}`}
+                        onPress={() => updateSettings({ storyWordCount: count })}
+                        style={({ pressed }) => [
+                          styles.wordCountChip,
+                          {
+                            backgroundColor: selected ? theme.text : theme.backgroundSelected,
+                          },
+                          pressed && styles.dimmed,
+                        ]}>
+                        <ThemedText
+                          type="smallBold"
+                          style={{ color: selected ? theme.background : theme.text }}>
+                          {count}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
               {/* Action Buttons Row */}
               <View style={styles.actionsRow}>
                 <Pressable
                   onPress={() => {
+                    setSaveAllStatus(null);
                     const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
                       title,
                       artist,
                       kind: 'fact',
+                      wordCount: selectedWordCount,
                     });
                   }}
                   disabled={isLoading}
@@ -398,12 +483,14 @@ export default function StoryScreen() {
 
                 <Pressable
                   onPress={() => {
+                    setSaveAllStatus(null);
                     const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
                       title,
                       artist,
                       kind: 'story',
+                      wordCount: selectedWordCount,
                     });
                   }}
                   disabled={isLoading}
@@ -424,12 +511,14 @@ export default function StoryScreen() {
 
                 <Pressable
                   onPress={() => {
+                    setSaveAllStatus(null);
                     const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
                       title,
                       artist,
                       kind: 'meaning',
+                      wordCount: selectedWordCount,
                     });
                   }}
                   disabled={isLoading}
@@ -449,7 +538,10 @@ export default function StoryScreen() {
                 </Pressable>
 
                 <Pressable
-                  onPress={generateRandom}
+                  onPress={() => {
+                    setSaveAllStatus(null);
+                    generateRandom(selectedWordCount);
+                  }}
                   disabled={isLoading}
                   style={({ pressed }) => [
                     styles.actionButton,
@@ -506,13 +598,111 @@ export default function StoryScreen() {
             {/* Result Card */}
             {result ? (
               <View style={styles.resultSection}>
-                <View style={styles.cardContainer}>
-                  <StoryCard
-                    result={result}
-                    isLoadingArtwork={status === 'fetching_artwork'}
-                    useArtworkColors={settings.useArtworkColors}
-                  />
+                <View style={[styles.slidesSelectorCard, { backgroundColor: theme.backgroundElement }]}>
+                  <ThemedText type="smallBold">Slides</ThemedText>
+                  <View style={styles.slideChipsRow}>
+                    {SLIDE_COUNT_OPTIONS.map((count) => {
+                      const selected = slideCount === count;
+                      return (
+                        <Pressable
+                          key={count}
+                          onPress={() => {
+                            setSlideCount(count);
+                            setSaveAllStatus(null);
+                          }}
+                          style={({ pressed }) => [
+                            styles.slideChip,
+                            {
+                              backgroundColor: selected ? theme.text : theme.backgroundSelected,
+                            },
+                            pressed && styles.dimmed,
+                          ]}>
+                          <ThemedText
+                            type="smallBold"
+                            style={{ color: selected ? theme.background : theme.text }}>
+                            {count}
+                          </ThemedText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
+
+                {slides.length >= 2 && status === 'success' ? (
+                  <View style={styles.saveAllRow}>
+                    <Pressable
+                      onPress={handleSaveAll}
+                      disabled={isSavingAll}
+                      style={({ pressed }) => [
+                        styles.saveAllButton,
+                        { backgroundColor: theme.backgroundElement },
+                        (pressed || isSavingAll) && styles.dimmed,
+                      ]}>
+                      {isSavingAll ? (
+                        <ActivityIndicator size="small" color={theme.text} />
+                      ) : (
+                        <Ionicons name="images-outline" size={18} color={theme.text} />
+                      )}
+                      <ThemedText type="smallBold">
+                        {isSavingAll
+                          ? (saveAllStatus ?? 'Saving...')
+                          : `Save All ${slides.length} Slides as JPG`}
+                      </ThemedText>
+                    </Pressable>
+                    {!isSavingAll && saveAllStatus ? (
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.saveAllHint}>
+                        {saveAllStatus}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {slides.length === 1 ? (
+                  <View style={styles.cardContainer}>
+                    <StoryCard
+                      ref={(instance) => {
+                        cardRefs.current[0] = instance;
+                      }}
+                      result={result}
+                      contentOverride={slides[0]}
+                      slideIndex={0}
+                      totalSlides={1}
+                      isLoadingArtwork={status === 'fetching_artwork'}
+                      useArtworkColors={settings.useArtworkColors}
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.slidesGrid}>
+                    {slideRows.map((row, rowIndex) => (
+                      <View key={`slide-row-${rowIndex}`} style={styles.slideRow}>
+                        {row.map((slideText, colIndex) => {
+                          const index = rowIndex * columns + colIndex;
+                          return (
+                            <View key={`slide-${index}-${slides.length}`} style={styles.slideCell}>
+                              <StoryCard
+                                ref={(instance) => {
+                                  cardRefs.current[index] = instance;
+                                }}
+                                result={result}
+                                contentOverride={slideText}
+                                slideIndex={index}
+                                totalSlides={slides.length}
+                                isLoadingArtwork={status === 'fetching_artwork'}
+                                useArtworkColors={settings.useArtworkColors}
+                              />
+                            </View>
+                          );
+                        })}
+                        {Array.from({ length: columns - row.length }, (_, emptyIndex) => (
+                          <View
+                            key={`empty-slide-${rowIndex}-${emptyIndex}`}
+                            style={styles.slideCell}
+                          />
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                )}
 
                 <View style={styles.utilityRow}>
                   <Pressable
@@ -671,6 +861,19 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
+  wordCountRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.one + 2,
+  },
+  wordCountChip: {
+    minWidth: 48,
+    paddingHorizontal: Spacing.three - 2,
+    paddingVertical: Spacing.one + 3,
+    borderRadius: Spacing.four,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionButton: {
     flex: 1,
     minWidth: 96,
@@ -708,16 +911,66 @@ const styles = StyleSheet.create({
   },
   resultSection: {
     gap: Spacing.three,
+  },
+  slidesSelectorCard: {
+    width: '100%',
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: Spacing.three,
+    padding: Spacing.three,
+    gap: Spacing.two,
+  },
+  slideChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+  },
+  slideChip: {
+    minWidth: 36,
+    height: 36,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Spacing.four,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveAllRow: {
+    width: '100%',
+    gap: Spacing.one,
+  },
+  saveAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    borderRadius: Spacing.three,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.four,
+  },
+  saveAllHint: {
+    textAlign: 'center',
   },
   cardContainer: {
     width: '100%',
     maxWidth: 440,
     alignSelf: 'center',
   },
+  slidesGrid: {
+    width: '100%',
+    gap: Spacing.four,
+  },
+  slideRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  slideCell: {
+    flex: 1,
+    minWidth: 0,
+  },
   utilityRow: {
     width: '100%',
     maxWidth: 440,
+    alignSelf: 'center',
     flexDirection: 'row',
     gap: Spacing.two,
   },

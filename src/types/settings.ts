@@ -23,6 +23,8 @@ export interface AppSettings {
   bannerBrandColor: string;
   bannerSloganColor: string;
   bannerFontSize: number;
+  storyWordCountPresets: number[];
+  storyWordCount: number;
 }
 
 export const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -35,6 +37,11 @@ export function resolveHexColor(value: string | undefined, fallback: string): st
 
 export const MIN_ALBUM_COUNT = 1;
 export const MAX_ALBUM_COUNT = 10;
+
+export const MIN_STORY_WORD_COUNT = 10;
+export const MAX_STORY_WORD_COUNT = 1000;
+export const DEFAULT_STORY_WORD_COUNT_PRESETS: number[] = [30, 50, 80, 100, 200];
+export const DEFAULT_STORY_WORD_COUNT = 50;
 
 export const DEFAULT_OPENROUTER_MODEL =
   process.env.EXPO_PUBLIC_OPENROUTER_MODEL?.trim() || 'openai/gpt-4o-mini';
@@ -72,6 +79,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bannerBrandColor: '#FFD700',
   bannerSloganColor: '#FFFFFF',
   bannerFontSize: 12,
+  storyWordCountPresets: DEFAULT_STORY_WORD_COUNT_PRESETS,
+  storyWordCount: DEFAULT_STORY_WORD_COUNT,
 };
 
 export const MIN_BANNER_FONT_SIZE = 8;

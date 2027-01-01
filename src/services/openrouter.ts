@@ -7,9 +7,12 @@ import type {
 import {
   DEFAULT_OPENROUTER_MODEL,
   DEFAULT_SETTINGS,
+  DEFAULT_STORY_WORD_COUNT,
   DEFAULT_TOPIC_PROMPT,
   MAX_ALBUM_COUNT,
+  MAX_STORY_WORD_COUNT,
   MIN_ALBUM_COUNT,
+  MIN_STORY_WORD_COUNT,
 } from '@/types/settings';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -263,15 +266,31 @@ export interface GenerateEntityStoryOptions {
   title: string;
   artist?: string;
   kind: 'fact' | 'story' | 'meaning';
+  wordCount?: number;
   model?: string;
   temperature?: number;
   excludeSnippets?: string[];
 }
 
 export interface GenerateRandomStoryOptions {
+  wordCount?: number;
   model?: string;
   temperature?: number;
   excludeEntities?: string[];
+}
+
+function resolveWordCountRange(wordCount?: number): {
+  targetWords: number;
+  minWords: number;
+  maxWords: number;
+} {
+  const targetWords =
+    typeof wordCount === 'number' && Number.isFinite(wordCount)
+      ? Math.min(MAX_STORY_WORD_COUNT, Math.max(MIN_STORY_WORD_COUNT, Math.round(wordCount)))
+      : DEFAULT_STORY_WORD_COUNT;
+  const minWords = Math.max(MIN_STORY_WORD_COUNT, Math.round(targetWords * 0.85));
+  const maxWords = Math.round(targetWords * 1.15);
+  return { targetWords, minWords, maxWords };
 }
 
 const ENTITY_STORY_JSON_SCHEMA = {
@@ -434,9 +453,10 @@ export async function generateEntityStory(
   options: GenerateEntityStoryOptions,
   signal?: AbortSignal
 ): Promise<GeneratedStoryResponse> {
-  const { entityType, title, artist, kind, model, temperature, excludeSnippets } = options;
+  const { entityType, title, artist, kind, wordCount, model, temperature, excludeSnippets } = options;
   const trimmedTitle = title.trim();
   const trimmedArtist = artist?.trim() ?? '';
+  const { targetWords, minWords, maxWords } = resolveWordCountRange(wordCount);
 
   const systemPrompt =
     kind === 'fact'
@@ -444,7 +464,7 @@ export async function generateEntityStory(
 Return ONLY valid JSON matching the requested schema.
 Rules:
 - Write one surprising, verifiable, engaging music fact about the specified ${entityType}.
-- Target 35 to 65 words (2 to 4 crisp sentences).
+- Target approximately ${targetWords} words (strictly between ${minWords} and ${maxWords} words).
 - Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
 - Return the canonical "title" and primary "artist" names suitable for Apple Music search.`
       : kind === 'meaning'
@@ -452,14 +472,14 @@ Rules:
 Return ONLY valid JSON matching the requested schema.
 Rules:
 - Explain the deeper meaning, core themes, symbolism, or message of the specified ${entityType}.
-- Target 50 to 90 words (3 to 5 vivid sentences).
+- Target approximately ${targetWords} words (strictly between ${minWords} and ${maxWords} words).
 - Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
 - Return the canonical "title" and primary "artist" names suitable for Apple Music search.`
         : `You are a music storyteller writing captivating social-media cards.
 Return ONLY valid JSON matching the requested schema.
 Rules:
 - Tell a compelling, true behind-the-scenes story about the creation, recording, inspiration, or cultural impact of the specified ${entityType}.
-- Target 50 to 90 words (3 to 5 vivid sentences).
+- Target approximately ${targetWords} words (strictly between ${minWords} and ${maxWords} words).
 - Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
 - Return the canonical "title" and primary "artist" names suitable for Apple Music search.`;
 
@@ -478,8 +498,8 @@ Rules:
 
   const userMessage =
     kind === 'meaning'
-      ? `Explain the meaning behind the ${targetDescription}.${exclusionNote} Return only the JSON object.`
-      : `Write a ${kind} about the ${targetDescription}.${exclusionNote} Return only the JSON object.`;
+      ? `Explain the meaning behind the ${targetDescription} in about ${targetWords} words.${exclusionNote} Return only the JSON object.`
+      : `Write a ${kind} about the ${targetDescription} in about ${targetWords} words.${exclusionNote} Return only the JSON object.`;
 
   const { parsed, costUsd } = await callOpenRouterJson(
     {
@@ -517,7 +537,8 @@ export async function generateRandomStory(
   options: GenerateRandomStoryOptions = {},
   signal?: AbortSignal
 ): Promise<GeneratedRandomStoryResponse> {
-  const { model, temperature, excludeEntities } = options;
+  const { wordCount, model, temperature, excludeEntities } = options;
+  const { targetWords, minWords, maxWords } = resolveWordCountRange(wordCount);
 
   const systemPrompt = `You are a passionate music curator and storyteller creating viral social-media music cards.
 Return ONLY valid JSON matching the requested schema.
@@ -525,8 +546,7 @@ Rules:
 - Randomly pick one real, well-known or critically acclaimed song OR album that is available on Apple Music.
 - Vary genres (rock, hip-hop, jazz, R&B, soul, pop, indie, electronic, folk, funk, classical, etc.) and eras naturally.
 - Randomly choose between "song" or "album" for "entityType", and between "fact" or "story" for "contentType".
-- If "contentType" is "fact", write one surprising, verifiable, engaging fact (35–65 words, 2–4 crisp sentences).
-- If "contentType" is "story", write a compelling, true behind-the-scenes story (50–90 words, 3–5 vivid sentences).
+- Target approximately ${targetWords} words (strictly between ${minWords} and ${maxWords} words).
 - Plain prose only — no markdown, no bullets, no headings, no emojis, no quotes wrapping the whole paragraph.
 - Return canonical "title" and primary "artist" names matching Apple Music, plus the numeric original "releaseYear".`;
 
@@ -539,7 +559,7 @@ Rules:
       ? ` Do NOT pick any of these recent items: ${exclusions.map((item) => `"${item}"`).join(', ')}.`
       : '';
 
-  const userMessage = `Pick a random song or album and write an interesting fact or story about it.${exclusionNote} Return only the JSON object.`;
+  const userMessage = `Pick a random song or album and write an interesting fact or story about it in about ${targetWords} words.${exclusionNote} Return only the JSON object.`;
 
   const { parsed, costUsd } = await callOpenRouterJson(
     {

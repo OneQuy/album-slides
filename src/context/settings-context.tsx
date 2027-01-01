@@ -3,10 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_STORY_WORD_COUNT,
+  DEFAULT_STORY_WORD_COUNT_PRESETS,
   MAX_ALBUM_COUNT,
   MAX_BANNER_FONT_SIZE,
+  MAX_STORY_WORD_COUNT,
   MIN_ALBUM_COUNT,
   MIN_BANNER_FONT_SIZE,
+  MIN_STORY_WORD_COUNT,
   type AppSettings,
 } from '@/types/settings';
 
@@ -45,6 +49,28 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
   const bannerFontSize = Number.isFinite(raw.bannerFontSize)
     ? Math.min(MAX_BANNER_FONT_SIZE, Math.max(MIN_BANNER_FONT_SIZE, Math.round(raw.bannerFontSize!)))
     : DEFAULT_SETTINGS.bannerFontSize;
+
+  const parsedWordCountPresets = Array.isArray(raw.storyWordCountPresets)
+    ? Array.from(
+        new Set(
+          raw.storyWordCountPresets
+            .filter((item): item is number => typeof item === 'number' && Number.isFinite(item))
+            .map((item) =>
+              Math.min(MAX_STORY_WORD_COUNT, Math.max(MIN_STORY_WORD_COUNT, Math.round(item)))
+            )
+        )
+      ).sort((a, b) => a - b)
+    : [];
+  const storyWordCountPresets =
+    parsedWordCountPresets.length > 0 ? parsedWordCountPresets : DEFAULT_STORY_WORD_COUNT_PRESETS;
+
+  const storyWordCount =
+    typeof raw.storyWordCount === 'number' && Number.isFinite(raw.storyWordCount)
+      ? Math.min(
+          MAX_STORY_WORD_COUNT,
+          Math.max(MIN_STORY_WORD_COUNT, Math.round(raw.storyWordCount))
+        )
+      : (storyWordCountPresets[0] ?? DEFAULT_STORY_WORD_COUNT);
 
   return {
     openRouterModel:
@@ -99,6 +125,8 @@ function sanitizeSettings(raw: Partial<AppSettings>): AppSettings {
         ? raw.bannerSloganColor
         : DEFAULT_SETTINGS.bannerSloganColor,
     bannerFontSize,
+    storyWordCountPresets,
+    storyWordCount,
   };
 }
 
