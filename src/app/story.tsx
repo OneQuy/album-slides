@@ -16,11 +16,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StoryCard } from '@/components/story-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constants/theme';
 import { useSettings } from '@/context/settings-context';
 import { useStoryGenerator } from '@/hooks/use-story-generator';
 import { useTheme } from '@/hooks/use-theme';
 import type { MusicEntityType } from '@/types/story';
+import { isSingleCharEdit, parseArtistAndTitle } from '@/utils/parse-entity-input';
 
 type PasteTarget = 'entity' | 'artist' | 'custom';
 
@@ -75,7 +76,13 @@ export default function StoryScreen() {
           return;
         }
         if (target === 'entity') {
-          setEntityName(value);
+          const extracted = parseArtistAndTitle(value);
+          if (extracted) {
+            setEntityName(extracted.title);
+            setArtistName(extracted.artist);
+          } else {
+            setEntityName(value);
+          }
           clearError();
         } else if (target === 'artist') {
           setArtistName(value);
@@ -108,6 +115,37 @@ export default function StoryScreen() {
       // Ignore clipboard write errors.
     }
   }, [result]);
+
+  const handleEntityNameChange = useCallback(
+    (nextText: string) => {
+      const shouldExtract =
+        artistName.trim().length === 0 || !isSingleCharEdit(entityName, nextText);
+      if (shouldExtract) {
+        const parsed = parseArtistAndTitle(nextText);
+        if (parsed) {
+          setEntityName(parsed.title);
+          setArtistName(parsed.artist);
+          if (error) clearError();
+          return;
+        }
+      }
+      setEntityName(nextText);
+      if (error) clearError();
+    },
+    [artistName, clearError, entityName, error]
+  );
+
+  const resolveEntityInputs = useCallback(() => {
+    if (artistName.trim().length === 0) {
+      const parsed = parseArtistAndTitle(entityName);
+      if (parsed) {
+        setEntityName(parsed.title);
+        setArtistName(parsed.artist);
+        return parsed;
+      }
+    }
+    return { title: entityName, artist: artistName };
+  }, [artistName, entityName]);
 
   const handleEditAsCustom = useCallback(() => {
     if (!result) return;
@@ -224,14 +262,16 @@ export default function StoryScreen() {
 
               {/* Entity Name Input */}
               <View style={styles.fieldGroup}>
-                <ThemedText type="smallBold">{entityLabel}</ThemedText>
+                <View style={styles.labelRow}>
+                  <ThemedText type="smallBold">{entityLabel}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Supports &quot;Artist - Title&quot;
+                  </ThemedText>
+                </View>
                 <View style={styles.inputRow}>
                   <TextInput
                     value={entityName}
-                    onChangeText={(text) => {
-                      setEntityName(text);
-                      if (error) clearError();
-                    }}
+                    onChangeText={handleEntityNameChange}
                     placeholder={entityPlaceholder}
                     placeholderTextColor={theme.textSecondary}
                     autoCorrect={false}
@@ -297,14 +337,15 @@ export default function StoryScreen() {
                 />
                 {customText.trim().length > 0 ? (
                   <Pressable
-                    onPress={() =>
+                    onPress={() => {
+                      const { title, artist } = resolveEntityInputs();
                       applyCustomText({
                         entityType,
-                        title: entityName,
-                        artist: artistName,
+                        title,
+                        artist,
                         customText,
-                      })
-                    }
+                      });
+                    }}
                     disabled={isLoading || entityName.trim().length === 0}
                     style={({ pressed }) => [
                       styles.customApplyButton,
@@ -330,14 +371,15 @@ export default function StoryScreen() {
               {/* Action Buttons Row */}
               <View style={styles.actionsRow}>
                 <Pressable
-                  onPress={() =>
+                  onPress={() => {
+                    const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
-                      title: entityName,
-                      artist: artistName,
+                      title,
+                      artist,
                       kind: 'fact',
-                    })
-                  }
+                    });
+                  }}
                   disabled={isLoading}
                   style={({ pressed }) => [
                     styles.actionButton,
@@ -355,14 +397,15 @@ export default function StoryScreen() {
                 </Pressable>
 
                 <Pressable
-                  onPress={() =>
+                  onPress={() => {
+                    const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
-                      title: entityName,
-                      artist: artistName,
+                      title,
+                      artist,
                       kind: 'story',
-                    })
-                  }
+                    });
+                  }}
                   disabled={isLoading}
                   style={({ pressed }) => [
                     styles.actionButton,
@@ -380,14 +423,15 @@ export default function StoryScreen() {
                 </Pressable>
 
                 <Pressable
-                  onPress={() =>
+                  onPress={() => {
+                    const { title, artist } = resolveEntityInputs();
                     generateForEntity({
                       entityType,
-                      title: entityName,
-                      artist: artistName,
+                      title,
+                      artist,
                       kind: 'meaning',
-                    })
-                  }
+                    });
+                  }}
                   disabled={isLoading}
                   style={({ pressed }) => [
                     styles.actionButton,
@@ -532,7 +576,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingTop: TopTabInset + Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.three,
   },

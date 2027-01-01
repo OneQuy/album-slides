@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constants/theme';
 import { useSettings } from '@/context/settings-context';
 import { useJsonBinSync } from '@/hooks/use-jsonbin-sync';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,7 +37,9 @@ import {
   TEMPERATURE_PRESETS,
   WEB_COLUMNS_PRESETS,
 } from '@/types/settings';
-import { version as appVersion } from '../../package.json';
+import packageJson from '../../package.json';
+
+const appVersion = packageJson.version;
 
 export default function SettingsScreen() {
   const theme = useTheme();
@@ -86,7 +88,14 @@ export default function SettingsScreen() {
             <View style={styles.header}>
               <View style={styles.headerTitleRow}>
                 <ThemedText type="subtitle">Settings</ThemedText>
-                <View style={[styles.versionBadge, { backgroundColor: theme.backgroundElement }]}>
+                <View
+                  style={[
+                    styles.versionBadge,
+                    {
+                      backgroundColor: theme.backgroundElement,
+                      borderColor: theme.backgroundSelected,
+                    },
+                  ]}>
                   <ThemedText type="code" themeColor="textSecondary">
                     v{appVersion}
                   </ThemedText>
@@ -805,7 +814,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingTop: TopTabInset + Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.three,
   },
@@ -822,6 +831,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
     borderRadius: Spacing.two,
+    borderWidth: 1,
   },
   section: {
     borderRadius: Spacing.three,

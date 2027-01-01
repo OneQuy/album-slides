@@ -15,7 +15,7 @@ import { AlbumCard, type AlbumCardHandle } from '@/components/album-card';
 import { CopyableField } from '@/components/copyable-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constants/theme';
 import { useSettings } from '@/context/settings-context';
 import { useGenerateAlbumSlides } from '@/hooks/use-generate-album-slides';
 import { useTheme } from '@/hooks/use-theme';
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingTop: TopTabInset + Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.three,
   },
