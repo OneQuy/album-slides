@@ -1,6 +1,6 @@
 {
   "name": "album-slides",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.30",
@@ -45,6 +45,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "v": "node scripts/bump-version.js",
     "export:web": "expo export --platform web --clear",
     "deploy:web": "expo export --platform web --clear && eas deploy --prod --export-dir dist --environment production"
   },
