@@ -138,9 +138,13 @@ export const StoryCard = forwardRef<StoryCardHandle, StoryCardProps>(function St
   const displayTitle = entity.appleMusicTitle ?? entity.title;
   const displayArtist = entity.appleMusicArtist ?? entity.artist;
   const typeLabel = entity.type === 'song' ? 'Song' : 'Album';
-  const metaLine = entity.appleMusicReleaseYear
-    ? `${typeLabel} · ${entity.appleMusicReleaseYear}`
-    : typeLabel;
+  const metaLine = [
+    typeLabel,
+    entity.appleMusicReleaseYear ? String(entity.appleMusicReleaseYear) : null,
+    entity.genre?.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const kindLabel =
     contentKind === 'fact'
       ? 'Fact'
